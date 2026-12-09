@@ -1,0 +1,132 @@
+# Business rules and verified example queries for the Odoo demo ERP. Each entry becomes a card that
+# is retrieved per question (pipeline rows "rules" and "examples"). Rules are short and written
+# against real columns. Examples were run against the demo DB (make check-glossary) and are NOT
+# eval questions; they teach patterns (joins, filters), so expect some overlap in what they cover.
+rules:
+  - key: customer
+    text: >
+      Customers are res_partner rows with customer_rank > 0 (they bought or were invoiced).
+      Vendors/suppliers are res_partner rows with supplier_rank > 0 or referenced by purchase_order.partner_id.
+  - key: confirmed_sale
+    text: >
+      A confirmed sales order has sale_order.state = 'sale'. Quotations are state 'draft' (not sent) or
+      'sent'; 'cancel' never counts. Sales order lines are sale_order_line (order_id -> sale_order).
+  - key: confirmed_purchase
+    text: >
+      A confirmed purchase order has purchase_order.state IN ('purchase', 'done'). Requests for quotation
+      (RFQs) are state 'draft' or 'sent'. Lines are purchase_order_line (order_id -> purchase_order), quantity product_qty.
+  - key: revenue
+    text: >
+      Revenue excluding tax is sale_order_line.price_subtotal (with tax: price_total). Order-level totals are
+      sale_order.amount_untaxed and amount_total. Ordered quantity is sale_order_line.product_uom_qty.
+  - key: product_names
+    text: >
+      Order, invoice, stock and move lines point to product_product (the variant). Its name lives on
+      product_template: JOIN product_template pt ON pt.id = product_product.product_tmpl_id, name = pt.name->>'en_US'.
+      Product type is product_template.type ('consu' goods, 'service', 'combo'); is_storable marks stock-tracked goods.
+  - key: translated_names
+    text: >
+      Translatable names are jsonb: use ->>'en_US' for product_template.name, product_category.name,
+      crm_team.name, account_journal.name, stock_picking_type.name, res_country.name. res_partner.name is plain text.
+  - key: invoices
+    text: >
+      Invoices, bills and credit notes are all account_move rows: move_type 'out_invoice' customer invoice,
+      'out_refund' customer credit note, 'in_invoice' vendor bill, 'in_refund' vendor credit note, 'entry' journal entry.
+      Only state = 'posted' counts as issued. Open (unpaid) amount is amount_residual; payment_state is
+      not_paid, partial, paid, in_payment, reversed.
+  - key: overdue
+    text: >
+      An invoice is overdue when it is posted, payment_state IN ('not_paid', 'partial') and
+      invoice_date_due < current_date.
+  - key: stock_on_hand
+    text: >
+      Stock on hand is SUM(stock_quant.quantity) at internal locations:
+      JOIN stock_location l ON l.id = stock_quant.location_id WHERE l.usage = 'internal'.
+      Other usages (customer, supplier, inventory, transit) are virtual locations, not stock you hold.
+  - key: transfers
+    text: >
+      Deliveries and receipts are stock_picking rows; the kind is stock_picking_type.code
+      ('outgoing' delivery, 'incoming' receipt, 'internal' transfer). Done = state 'done'. Waiting to be
+      processed = state IN ('confirmed', 'waiting', 'assigned'); 'draft' is not yet confirmed.
+  - key: stock_moves
+    text: >
+      Product movements are stock_move rows (product_id, product_uom_qty, location_id -> location_dest_id);
+      completed moves have state = 'done'.
+  - key: salesperson
+    text: >
+      The salesperson of an order is sale_order.user_id -> res_users; res_users has no name column, use
+      JOIN res_partner ON res_partner.id = res_users.partner_id. Sales teams: sale_order.team_id -> crm_team.
+  - key: fan_out
+    text: >
+      Never SUM or AVG a header amount (sale_order.amount_total, purchase_order.amount_total,
+      account_move.amount_total) after joining its lines: each header row repeats once per line and the
+      total is double counted. Aggregate lines, or filter headers with EXISTS (...) instead of a join.
+  - key: archived_records
+    text: >
+      Many Odoo tables have an 'active' column; archived rows have active = false and are usually excluded.
+examples:
+  - question: What is the confirmed sales revenue per product category?
+    sql: |
+      SELECT c.name->>'en_US' AS category, SUM(l.price_subtotal) AS revenue
+      FROM sale_order_line l
+      JOIN sale_order o ON o.id = l.order_id
+      JOIN product_product pp ON pp.id = l.product_id
+      JOIN product_template pt ON pt.id = pp.product_tmpl_id
+      JOIN product_category c ON c.id = pt.categ_id
+      WHERE o.state = 'sale'
+      GROUP BY 1 ORDER BY revenue DESC
+  - question: Which customers ordered a given product, and how many units each?
+    sql: |
+      SELECT p.name AS customer, SUM(l.product_uom_qty) AS units
+      FROM sale_order_line l
+      JOIN sale_order o ON o.id = l.order_id
+      JOIN res_partner p ON p.id = o.partner_id
+      JOIN product_product pp ON pp.id = l.product_id
+      JOIN product_template pt ON pt.id = pp.product_tmpl_id
+      WHERE o.state = 'sale' AND pt.name->>'en_US' = 'Corner Desk Right Sit'
+      GROUP BY p.name ORDER BY units DESC
+  - question: Total value of confirmed sales orders that contain a service product
+    sql: |
+      SELECT SUM(o.amount_total) AS total
+      FROM sale_order o
+      WHERE o.state = 'sale'
+        AND EXISTS (SELECT 1 FROM sale_order_line l
+                    JOIN product_product pp ON pp.id = l.product_id
+                    JOIN product_template pt ON pt.id = pp.product_tmpl_id
+                    WHERE l.order_id = o.id AND pt.type = 'service')
+  - question: Which vendors have unpaid posted bills and how much is open per vendor?
+    sql: |
+      SELECT p.name AS vendor, SUM(m.amount_residual) AS open_amount
+      FROM account_move m
+      JOIN res_partner p ON p.id = m.partner_id
+      WHERE m.move_type = 'in_invoice' AND m.state = 'posted'
+        AND m.payment_state IN ('not_paid', 'partial')
+      GROUP BY p.name ORDER BY open_amount DESC
+  - question: How much stock do we hold per warehouse location?
+    sql: |
+      SELECT l.complete_name AS location, SUM(q.quantity) AS quantity
+      FROM stock_quant q
+      JOIN stock_location l ON l.id = q.location_id
+      WHERE l.usage = 'internal'
+      GROUP BY l.complete_name ORDER BY quantity DESC
+  - question: List receipts from vendors that are waiting to be received
+    sql: |
+      SELECT sp.name, p.name AS vendor, sp.scheduled_date
+      FROM stock_picking sp
+      JOIN stock_picking_type t ON t.id = sp.picking_type_id
+      LEFT JOIN res_partner p ON p.id = sp.partner_id
+      WHERE t.code = 'incoming' AND sp.state IN ('confirmed', 'waiting', 'assigned')
+      ORDER BY sp.scheduled_date
+  - question: Revenue per sales team from confirmed orders
+    sql: |
+      SELECT t.name->>'en_US' AS team, SUM(o.amount_untaxed) AS revenue
+      FROM sale_order o
+      JOIN crm_team t ON t.id = o.team_id
+      WHERE o.state = 'sale'
+      GROUP BY 1 ORDER BY revenue DESC
+  - question: How many customer invoices were posted each week?
+    sql: |
+      SELECT date_trunc('week', invoice_date)::date AS week, COUNT(*) AS invoices
+      FROM account_move
+      WHERE move_type = 'out_invoice' AND state = 'posted'
+      GROUP BY 1 ORDER BY 1

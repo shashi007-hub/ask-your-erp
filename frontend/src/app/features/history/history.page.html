@@ -1,0 +1,73 @@
+<header class="mb-6">
+  <p class="text-xs font-medium uppercase tracking-wider text-accent">History</p>
+  <h1 class="mt-1 text-3xl font-semibold tracking-tight">Questions you asked</h1>
+  <p class="mt-1 text-sm text-muted">Open one to see its answer, SQL and cost, or run it again.</p>
+</header>
+
+<div class="relative mb-5 max-w-md">
+  <svg lucideSearch class="pointer-events-none absolute left-3 top-3 size-4 text-muted"></svg>
+  <label for="history-search" class="sr-only">Search questions</label>
+  <input
+    uiInput
+    id="history-search"
+    class="pl-9"
+    placeholder="Search your questions…  ( / )"
+    [ngModel]="query()"
+    (ngModelChange)="onQuery($event)"
+    data-testid="history-search"
+  />
+</div>
+
+@if (empty()) {
+  <ui-empty-state heading="No questions yet">
+    @if (query()) {
+      Nothing matches “{{ query() }}”.
+    } @else {
+      Questions you ask on the Ask page show up here.
+    }
+  </ui-empty-state>
+} @else {
+  <ul
+    class="divide-y divide-border overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface shadow-card"
+    aria-label="Questions"
+    data-testid="history-list"
+  >
+    @for (q of items(); track q.id) {
+      <li>
+        <button
+          type="button"
+          class="flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-surface-2"
+          (click)="selected.set(q.id)"
+        >
+          <svg lucideHistory class="size-4 shrink-0 text-muted" aria-hidden="true"></svg>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-medium">{{ q.question }}</span>
+            <span class="text-xs text-muted">{{ when(q.created_at) }}</span>
+          </span>
+          <ui-badge [tone]="tone(q.status)">{{ q.status }}</ui-badge>
+          <span class="w-20 text-right text-xs tabular text-muted">
+            {{ cost(q) }}
+          </span>
+        </button>
+      </li>
+    }
+    @if (loading()) {
+      @for (i of [1, 2, 3, 4]; track i) {
+        <li class="px-5 py-3.5"><ui-skeleton class="h-9 w-full" /></li>
+      }
+    }
+  </ul>
+  @if (next() && !loading()) {
+    <div class="mt-5 flex justify-center">
+      <button
+        type="button"
+        class="text-sm font-medium text-accent hover:underline"
+        (click)="load(true)"
+      >
+        Load older questions
+      </button>
+    </div>
+  }
+}
+
+<app-question-detail [id]="selected()" (closed)="selected.set(null)" />

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method — Ask Your ERP</title>
+<meta name="description" content="How Ask Your ERP was evaluated: question suite, metrics, guards against fooling ourselves, and the protocol for each phase and benchmark.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="module">import { boot } from "./assets/core.js"; boot(() => {});</script>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html">Ask Your <span>ERP</span></a>
+  <ul>
+    <li><a class="link" href="index.html">Story</a></li>
+    <li><a class="link" href="benchmarks.html">Benchmarks</a></li>
+    <li><a class="link" href="cost.html">Cost</a></li>
+    <li><a class="link" href="method.html">Method</a></li>
+    <li><a class="link" href="rag-eval.html">RAG metrics</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero wrap">
+  <div class="kicker">Evaluation strategy</div>
+  <h1>How the system was evaluated</h1>
+  <p class="lede">Three rules: score what the user gets (the rows the SQL returns), measure retrieval separately so a failure
+  can be placed, and keep a test set nobody looked at while building.</p>
+</header>
+
+<section id="suite"><div class="wrap">
+  <div class="kicker">01 · The question suite</div>
+  <h2>100 questions against the Odoo demo company</h2>
+  <div class="grid2">
+    <div>
+      <p>Each question has a hand-written <b>gold SQL</b> and the list of <b>gold tables</b> it uses, checked against the database.
+      They cover sales, purchasing, stock, accounting and master data, plus questions the ERP cannot answer
+      (“average salary of our employees?”): the right answer to those is a refusal.</p>
+      <p>The split was fixed before any tuning: dev for building, test for one final run.</p>
+    </div>
+    <table class="data">
+      <thead><tr><th>Split</th><th class="n">Answerable</th><th class="n">Unanswerable</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td>Dev</td><td class="n" data-v="own_erp.suite.dev_answerable"></td><td class="n" data-v="own_erp.suite.dev_unanswerable"></td><td>every ablation row, failure analysis</td></tr>
+        <tr class="hl"><td>Test</td><td class="n" data-v="own_erp.suite.test_answerable"></td><td class="n" data-v="own_erp.suite.test_unanswerable"></td><td>one run per final config, frozen</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+
+<section id="metrics"><div class="wrap">
+  <div class="kicker">02 · Metrics</div>
+  <h2>Metrics</h2>
+  <div class="scroll"><table class="data">
+    <thead><tr><th>Metric</th><th>Definition</th><th>Why it is there</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td><b>Execution accuracy (EX)</b></td><td>Share of answerable questions whose result rows match the gold SQL's. Extra columns allowed; row order only when the question asks for it.</td><td>The only thing the user sees. Two different SQL strings can both be right.</td></tr>
+      <tr><td>Recall@k</td><td>Share of gold tables among the first k ranked tables.</td><td>Did search find the tables, before the writer ever ran?</td></tr>
+      <tr><td>Complete set</td><td>Every gold table is in the prompt (after join and rule expansion).</td><td>A missing table makes a correct answer impossible.</td></tr>
+      <tr><td>Correct refusal</td><td>Unanswerable questions answered with CANNOT_ANSWER.</td><td>A confident wrong number is worse than no number.</td></tr>
+      <tr><td>Valid SQL</td><td>Passes the validator and runs.</td><td>Separates “broken query” from “wrong query”.</td></tr>
+      <tr><td>Context tokens, ₹ / q, p50 / p95</td><td>Prompt size for the SQL writer, metered cost, end-to-end latency.</td><td>An accurate pipeline that costs ₹1 or takes 20 s is not a result.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="guards"><div class="wrap">
+  <div class="kicker">03 · Safeguards</div>
+  <h2>Safeguards against misleading results</h2>
+  <div class="grid2">
+    <div class="card"><h3>Shown-tables guard</h3><p>The validator rejects SQL that uses a table the model was not shown. Without it, names-only retrieval scored
+      <span data-v="own_erp.unguarded_dense_names_ex" data-f="pct1"></span> because the model wrote SQL from memory of Odoo; with it,
+      <span data-v="own_erp.dev.dense_names.ex" data-f="pct1"></span>.</p></div>
+    <div class="card"><h3>Blind cards</h3><p>Table descriptions are written from one table's columns and sample values, never from a question. Benchmarks that skip this step are reported as partial.</p></div>
+    <div class="card"><h3>Frozen test split</h3><p>27 + 3 questions, one run per config, before the failure analysis. The later prompt change was tested on it once more and reported as a second look, not the headline.</p></div>
+    <div class="card"><h3>Three runs, mean ± spread</h3><p>Every dev row ran 3 times; differences smaller than the spread are not claimed.</p></div>
+    <div class="card"><h3>Every failure read by hand</h3><p>All 40 wrong answers of the app on dev (14 questions) were compared with the gold SQL and classified. That is how “most errors are the writer's” was established, not assumed.</p></div>
+    <div class="card"><h3>Known biases written down</h3><p>Examples were written in the same session as the eval questions (flagged optimistic until the test split confirmed it); costs depend on prompt-cache order; reranker benchmarks use 40-question samples.</p></div>
+  </div>
+</div></section>
+
+<section id="phases"><div class="wrap">
+  <div class="kicker">04 · Per phase</div>
+  <h2>What each phase tested</h2>
+  <div class="scroll"><table class="data">
+    <thead><tr><th>Phase</th><th>Question it answered</th><th>Configs compared</th><th>Data</th><th>Deciding metric</th></tr></thead>
+    <tbody>
+      <tr><td>0 · Baselines</td><td>How good is “send everything” and how bad is naive search?</td><td><code>full_schema</code>, <code>dense_names</code></td><td>dev, 3 runs</td><td>EX, tokens</td></tr>
+      <tr><td>1 · Searchable schema</td><td>Do descriptions and keyword search find the tables?</td><td><code>dense_cards</code>, <code>hybrid</code></td><td>dev, 3 runs</td><td>recall@5, complete set</td></tr>
+      <tr><td>2 · Rank better</td><td>Which reranker, at what latency?</td><td><code>hybrid_rerank</code>, <code>hybrid_llmrerank</code></td><td>dev, 3 runs</td><td>recall@5, p50/p95</td></tr>
+      <tr><td>3 · Business context</td><td>Do joins, rules and examples close the gap to the whole schema?</td><td><code>joins</code>, <code>rules</code>, <code>examples</code>, <code>full</code>, <code>full_llmrerank</code></td><td>dev, 3 runs</td><td>EX vs <code>full_schema</code></td></tr>
+      <tr><td>4 · Unseen test</td><td>Does it hold on questions nobody tuned for?</td><td>4 frozen configs, then prompt v2 as a second look</td><td>test, 1 run</td><td>EX, refusal</td></tr>
+      <tr><td>External</td><td>Does table finding generalise to other schemas?</td><td>hybrid, + bge, + LLM top-up, + join graph</td><td>4 benchmarks; rerankers on 40 evenly spaced questions</td><td>recall@10…40</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="external"><div class="wrap">
+  <div class="kicker">05 · External benchmarks</div>
+  <h2>How the external benchmarks were run</h2>
+  <ul>
+    <li>Each benchmark database becomes a corpus of tables; each question is searched only within its own database.</li>
+    <li>Cards are generated blind by the same model the app uses, with a schema-neutral version of its prompt; embeddings by the same local model.</li>
+    <li>Rerankers see the hybrid top 40. The LLM reranker reads table names and descriptions only, as in the app.</li>
+    <li>Reranker rows use 40 evenly spaced questions (every n-th), the same 40 for every method.</li>
+    <li>No SQL is generated: the score is recall of gold tables, not answer accuracy.</li>
+  </ul>
+</div></section>
+
+<section id="reproduce"><div class="wrap">
+  <div class="kicker">06 · Reproduce</div>
+  <h2>Commands</h2>
+<pre class="sql">make up                                                  # Odoo, app DB, backend, frontend
+make index                                               # schema cards, embeddings, join graph
+make eval SUITE=own-erp CONFIG=full_llmrerank RUNS=3 SPLIT=dev
+make eval-compare                                        # eval/results/ablation.md
+docker compose exec backend python -m erp_ask.eval.schema_bench_system --subset beaver
+docker compose exec backend python -m erp_ask.eval.schema_bench_cost --subset beaver
+make site-usage &amp;&amp; make site                             # this site's data.json</pre>
+</div></section>
+
+<footer><div class="wrap">Full write-ups: <code>docs/07-evaluation.md</code>, <code>eval/results/ablation-notes.md</code>, <code>eval/results/failure-analysis.md</code>.</div></footer>
+</body>
+</html>

@@ -1,0 +1,24 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+node_modules/
+dist/
+.angular/
+infra/snapshots/
+.DS_Store
+
+# Playwright
+test-results/
+playwright-report/
+eval/data/external/
+eval/.cache/
+
+# Partial BIRD Mini-Dev end-to-end run (stopped); rerun with make bird-eval
+eval/results/bird/

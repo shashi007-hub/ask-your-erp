@@ -1,0 +1,25 @@
+# INR per 1M tokens, excl. GST. Source: Sarvam pricing (docs.sarvam.ai), checked 2026-12-07.
+# Add a new entry with a later valid_from when prices change; old calls keep their price.
+# cached_input: price for prompt tokens the provider served from its cache
+#               (reported as usage.prompt_tokens_details.cached_tokens).
+currency: INR
+prices:
+  sarvam-105b:
+    - { valid_from: 2026-01-01, input: 10, cached_input: 0.25, output: 25, note: introductory until end of 2026 }
+  glm5.3:
+    - { valid_from: 2026-01-01, input: 126, cached_input: 20, output: 390 }
+  glm5.3-flash:
+    - { valid_from: 2026-01-01, input: 13.5, cached_input: 2.5, output: 45 }
+  gemma4:
+    - { valid_from: 2026-01-01, input: 35, cached_input: 10, output: 90 }
+  deepseekv4.1-flash-1017:
+    - { valid_from: 2026-01-01, input: 14, cached_input: 0.25, output: 55, note: introductory until end of 2026 }
+  qwen38-27b:
+    - { valid_from: 2026-01-01, input: 18, cached_input: 5, output: 230 }
+# Display-only conversion for the ₹/€ switch in the UI. Stored costs and the budget stay in INR.
+# Update by hand: ECB euro reference rates, https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml
+display_rates:
+  EUR: { inr_per_unit: 100.751, as_of: 2026-12-07, source: ECB reference rate }
+local:
+  BAAI/bge-m3: 0
+  BAAI/bge-reranker-v2-m3: 0

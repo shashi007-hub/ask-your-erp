@@ -1,0 +1,40 @@
+<ui-drawer [open]="!!id()" [heading]="detail()?.question ?? 'Question'" (closed)="closed.emit()">
+  <p drawerSubtitle class="text-sm text-muted">{{ subtitle() }}</p>
+  @if (detail(); as d) {
+    <div class="space-y-5" data-testid="question-detail">
+      @if (d.answer) {
+        <section>
+          <h3 class="text-xs font-medium uppercase tracking-wider text-muted">Answer</h3>
+          <p class="mt-1 leading-relaxed">{{ d.answer }}</p>
+          @for (a of d.assumptions ?? []; track $index) {
+            <p class="mt-1 text-sm text-muted">• {{ a }}</p>
+          }
+        </section>
+      }
+      @if (d.error) {
+        <p class="rounded-[var(--radius-md)] bg-danger/10 px-3 py-2 text-sm text-danger">
+          {{ d.error }}
+        </p>
+      }
+      @if (result(); as r) {
+        <app-result-table [result]="r" [csvUrl]="csvUrl()" />
+      }
+      @if (d.sql) {
+        <app-sql-panel [sql]="d.sql" />
+      }
+      @if (tables().length) {
+        <app-tables-used [tables]="tables()" [sql]="d.sql ?? null" />
+      }
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-[var(--radius-md)] border border-border px-3 py-2 text-sm font-medium hover:border-accent hover:text-accent"
+        (click)="rerun()"
+        data-testid="rerun"
+      >
+        <svg lucideRotateCcw class="size-4"></svg> Run again
+      </button>
+    </div>
+  } @else {
+    <ui-skeleton class="h-40 w-full" />
+  }
+</ui-drawer>

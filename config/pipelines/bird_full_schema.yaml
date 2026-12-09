@@ -1,0 +1,6 @@
+# BIRD Mini-Dev baseline: every table of the BIRD database in the prompt (BIRD databases have 3-13
+# tables). Same retries and SQL prompt as bird_app, so only the table selection differs.
+retrieval: full_schema
+max_retries: 2
+restrict_tables: true
+sql_prompt: generate_sql_generic

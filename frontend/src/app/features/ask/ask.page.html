@@ -1,0 +1,71 @@
+<header class="mb-6">
+  <p class="text-xs font-medium uppercase tracking-wider text-accent">Odoo demo company</p>
+  <h1 class="mt-1 text-3xl font-semibold tracking-tight">
+    Ask your <span class="text-brand">ERP</span>
+  </h1>
+  <p class="mt-1 text-sm text-muted">
+    Plain-English questions become checked, read-only SQL. You see the answer, the SQL and the
+    tables.
+  </p>
+</header>
+
+<app-question-composer [busy]="store.running()" (submitted)="ask($event)" />
+
+@if (store.status() !== 'idle') {
+  <section class="mt-8 flex flex-col gap-4" aria-live="polite">
+    <div class="flex flex-col gap-2">
+      <p class="text-sm font-medium">“{{ store.question() }}”</p>
+      <app-pipeline-progress [stages]="stages()" [attempt]="store.attempt()" />
+      @for (r of store.retries(); track $index) {
+        <p class="text-xs text-warning">
+          Attempt {{ r.attempt }} did not work: {{ r.reason }} — retrying.
+        </p>
+      }
+    </div>
+
+    @if (store.error(); as error) {
+      <div
+        role="alert"
+        class="flex gap-3 rounded-[var(--radius-lg)] border border-danger/40 bg-danger/10 p-4 text-sm"
+        data-testid="error-card"
+      >
+        <span class="text-danger"><svg lucideCircleAlert class="size-5"></svg></span>
+        <div>
+          <p class="font-medium text-danger">Could not answer this question</p>
+          <p class="mt-1 text-text">{{ error.message }}</p>
+          <p class="mt-1 text-muted">
+            Try rephrasing it, or name the document type (orders, invoices, stock moves).
+          </p>
+        </div>
+      </div>
+    }
+
+    @if (store.answer(); as answer) {
+      <app-answer-card
+        [questionId]="store.questionId()!"
+        [answer]="answer"
+        [refused]="store.status() === 'refused'"
+      />
+    }
+    @if (store.result(); as result) {
+      <app-result-table [result]="result" [csvUrl]="csvUrl()" />
+    }
+    @if (store.sql(); as sql) {
+      <app-sql-panel [sql]="sql" />
+    }
+    @if (store.tables().length) {
+      <app-tables-used
+        [tables]="store.tables()"
+        [sql]="store.sql()"
+        (selected)="inspected.set($event)"
+      />
+    }
+  </section>
+}
+
+<app-table-detail
+  [name]="inspected()"
+  [why]="why()"
+  (closed)="inspected.set(null)"
+  (navigate)="inspected.set($event)"
+/>

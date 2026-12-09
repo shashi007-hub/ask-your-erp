@@ -1,0 +1,66 @@
+<ui-card
+  [heading]="'Result · ' + result().row_count + (result().row_count === 1 ? ' row' : ' rows')"
+>
+  <a
+    cardAction
+    [href]="csvUrl()"
+    download
+    class="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+  >
+    <svg lucideDownload class="size-3.5"></svg> CSV
+  </a>
+  @if (result().rows.length === 0) {
+    <p class="py-6 text-center text-sm text-muted">The query ran but returned no rows.</p>
+  } @else {
+    <div
+      class="overflow-x-auto rounded-[var(--radius)] border border-border"
+      role="table"
+      aria-label="Query result"
+      data-testid="result-table"
+    >
+      <div class="min-w-max">
+        <div
+          role="row"
+          class="grid border-b border-border bg-surface-2 text-xs font-medium text-muted"
+          [style.grid-template-columns]="gridTemplate()"
+        >
+          @for (col of result().columns; track col.name) {
+            <div
+              role="columnheader"
+              class="truncate px-3 py-2"
+              [class.text-right]="col.type === 'number'"
+            >
+              {{ col.name }}
+            </div>
+          }
+        </div>
+        <cdk-virtual-scroll-viewport [itemSize]="rowPx" [style.height.px]="height()" class="w-full">
+          <div
+            *cdkVirtualFor="let row of result().rows; let odd = odd"
+            role="row"
+            class="grid border-b border-border/60 text-sm last:border-0"
+            [class.bg-surface-2]="odd"
+            [style.grid-template-columns]="gridTemplate()"
+            [style.height.px]="rowPx"
+          >
+            @for (col of result().columns; track col.name; let i = $index) {
+              <div
+                role="cell"
+                class="truncate px-3 leading-9"
+                [class]="col.type === 'number' ? 'text-right tabular' : ''"
+                [title]="display(row[i], col.type)"
+              >
+                {{ display(row[i], col.type) }}
+              </div>
+            }
+          </div>
+        </cdk-virtual-scroll-viewport>
+      </div>
+    </div>
+    @if (result().truncated) {
+      <p class="mt-2 text-xs text-warning">
+        Showing the first {{ result().row_count }} rows; more exist. Narrow the question to see all.
+      </p>
+    }
+  }
+</ui-card>

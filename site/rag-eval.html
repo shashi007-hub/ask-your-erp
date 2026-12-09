@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluating RAG — Ask Your ERP</title>
+<meta name="description" content="A plain-language guide to evaluating retrieval-augmented generation: retrieval metrics, answer metrics, LLM judges, cost and latency, and how to trust the numbers.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="module" src="assets/rageval.js"></script>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html">Ask Your <span>ERP</span></a>
+  <ul>
+    <li><a class="link" href="index.html">Story</a></li>
+    <li><a class="link" href="benchmarks.html">Benchmarks</a></li>
+    <li><a class="link" href="cost.html">Cost</a></li>
+    <li><a class="link" href="method.html">Method</a></li>
+    <li><a class="link" href="rag-eval.html">RAG metrics</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero wrap">
+  <div class="kicker">Guide</div>
+  <h1>How to evaluate a RAG system</h1>
+  <p class="lede">A retrieval-augmented generation (RAG) system first <b>finds</b> information, then <b>writes</b> an answer from it.
+  Either half can fail, and a single "accuracy" number hides which one did. This page explains, in plain language, what to measure at each
+  step, how each metric works, when it misleads, and how to make the numbers trustworthy.</p>
+</header>
+
+<section id="toc"><div class="wrap">
+  <div class="kicker">Contents</div>
+  <ol>
+    <li><a href="#why">Why RAG needs more than one number</a></li>
+    <li><a href="#dataset">The evaluation set</a></li>
+    <li><a href="#retrieval">Retrieval metrics</a>, with a calculator</li>
+    <li><a href="#context">Context metrics: what reaches the model</a></li>
+    <li><a href="#answer">Answer metrics</a></li>
+    <li><a href="#judge">LLM-as-a-judge</a></li>
+    <li><a href="#task">Task-specific metrics (SQL, code, extraction)</a></li>
+    <li><a href="#refusal">Unanswerable questions and refusals</a></li>
+    <li><a href="#system">Cost, latency and reliability</a></li>
+    <li><a href="#trust">Making the numbers trustworthy</a></li>
+    <li><a href="#online">After launch: online evaluation</a></li>
+    <li><a href="#cheatsheet">Cheat sheet</a> and <a href="#here">how this project used them</a></li>
+  </ol>
+</div></section>
+
+<section id="why"><div class="wrap">
+  <div class="kicker">01 · The idea</div>
+  <h2>Why RAG needs more than one number</h2>
+  <p>A RAG system answers a question in steps:</p>
+  <ol>
+    <li><b>Retrieve:</b> search a collection (documents, chunks, database tables) and return a ranked list of candidates.</li>
+    <li><b>Select:</b> optionally rerank the candidates and keep the top few, to fit the prompt.</li>
+    <li><b>Generate:</b> a language model reads the question plus the selected context and writes the answer.</li>
+  </ol>
+  <p>When the final answer is wrong, the cause can be any of these steps: the right information was never found, it was found but cut
+  before reaching the model, or it reached the model and the model still answered badly. These need different fixes (better search,
+  a better reranker, a better prompt or model). So a good evaluation measures <b>each step separately</b> and <b>the whole system
+  end to end</b>.</p>
+  <div class="grid3">
+    <div class="card"><h3>Retrieval</h3><p>Did the search find the right items, and rank them high?</p></div>
+    <div class="card"><h3>Generation</h3><p>Given the context, is the answer correct, supported by that context, and on topic?</p></div>
+    <div class="card"><h3>System</h3><p>How long does it take, what does it cost, how often does it fail or refuse?</p></div>
+  </div>
+</div></section>
+
+<section id="dataset"><div class="wrap">
+  <div class="kicker">02 · Foundations</div>
+  <h2>The evaluation set</h2>
+  <p>Every metric below compares the system's output with a <b>reference</b> ("gold") answer. The set of questions with references is the
+  most important part of the evaluation; metrics only summarise it.</p>
+  <h3>What each example needs</h3>
+  <ul>
+    <li><b>The question</b>, written the way real users ask it, including vague and badly phrased ones.</li>
+    <li><b>The relevant items</b> (gold documents, chunks or tables) for retrieval metrics. Mark every item that is needed, not just one.</li>
+    <li><b>The reference answer</b> for answer metrics, or a way to check it (for SQL: a reference query whose result is the answer).</li>
+    <li><b>Labels</b> such as topic, difficulty and "answerable or not", so results can be broken down later.</li>
+  </ul>
+  <h3>How to build it</h3>
+  <ul>
+    <li><b>Hand-written by people who know the domain</b> is the best source; 50 to 200 good questions are worth more than thousands of poor ones.</li>
+    <li><b>Real user questions</b> from logs, labelled afterwards, show what users actually ask.</li>
+    <li><b>Synthetic questions</b> (an LLM writes questions from documents) are cheap and help coverage, but they tend to copy the documents' wording,
+    which makes search look better than it is. Check a sample by hand and keep them separate in reports.</li>
+    <li><b>Public benchmarks</b> allow comparison with others, but their data rarely looks like yours, and models may have seen them during training (contamination).</li>
+  </ul>
+  <h3>Split it</h3>
+  <p>Keep a <b>development</b> set you look at while tuning, and a <b>test</b> set you only run at the end. If you tune prompts, thresholds or
+  examples while looking at the test questions, the test score stops predicting real performance. A common split is 70 / 30.</p>
+</div></section>
+
+<section id="retrieval"><div class="wrap">
+  <div class="kicker">03 · Retrieval</div>
+  <h2>Retrieval metrics</h2>
+  <p>Retrieval returns a ranked list. Retrieval metrics compare that list with the set of relevant items. Most are computed "at k": only the
+  first k results count, because only those reach the model. Below, <i>relevant</i> means an item in the gold set.</p>
+
+  <h3>Recall@k</h3>
+  <p><b>What share of the relevant items appear in the top k?</b> If a question needs 4 items and 3 are in the top 10, recall@10 is 3 / 4 = 75%.
+  This is usually the most important retrieval metric for RAG: anything not retrieved cannot be used by the model, however good it is.</p>
+  <pre class="sql">recall@k = (relevant items in the top k) / (all relevant items)</pre>
+
+  <h3>Precision@k</h3>
+  <p><b>What share of the top k are relevant?</b> 3 relevant items in the top 10 gives precision@10 = 30%. Low precision means the prompt is
+  full of noise, which costs tokens and can distract the model. Precision and recall trade off: a larger k raises recall and lowers precision.</p>
+  <pre class="sql">precision@k = (relevant items in the top k) / k</pre>
+
+  <h3>Hit rate@k (or success@k)</h3>
+  <p><b>Is at least one relevant item in the top k?</b> 1 or 0 per question, then averaged. Fine when one item is enough to answer;
+  misleading when the answer needs several (a question needing 4 tables "hits" with just 1 of them).</p>
+
+  <h3>Complete set@k (all-relevant recall)</h3>
+  <p><b>Are <i>all</i> relevant items in the top k?</b> 1 or 0 per question. Strict, and the right measure when every piece is needed, for example
+  every table a SQL query joins or every clause a legal answer cites. Average recall can look high while complete set stays low.</p>
+
+  <h3>MRR: mean reciprocal rank</h3>
+  <p><b>How high is the first relevant item?</b> If the first relevant item is at position 1 the score is 1; at position 2 it is 1/2; at 4 it is 1/4.
+  Averaged over questions. Useful when the user or model mostly looks at the top result; it ignores everything after the first hit.</p>
+  <pre class="sql">RR = 1 / (rank of the first relevant item)     MRR = average RR over questions</pre>
+
+  <h3>MAP: mean average precision</h3>
+  <p><b>Are all relevant items ranked high?</b> Take the precision at each position where a relevant item appears, and average those values
+  (dividing by the total number of relevant items, so missing items count as 0). Rewards putting every relevant item near the top.</p>
+
+  <h3>nDCG@k: normalised discounted cumulative gain</h3>
+  <p><b>Like MAP, but with graded relevance and a smooth position discount.</b> Each relevant item earns points (1, or more for "very relevant"),
+  divided by log2(position + 1), so lower positions count less. The total is divided by the best possible total (the "ideal" ranking), giving
+  a score from 0 to 1. Standard in search engines; most useful when some items matter more than others.</p>
+  <pre class="sql">DCG@k = Σ relevance(i) / log2(i + 1)  for i = 1..k        nDCG@k = DCG@k / ideal DCG@k</pre>
+
+  <h3>Try it</h3>
+  <p>Click results to mark them relevant, set how many relevant items exist in total, and pick k. The metrics update live.</p>
+  <div class="card">
+    <div class="controls">
+      <span>k =</span><div class="seg" id="calc-k"><button value="3">3</button><button value="5">5</button><button value="10">10</button></div>
+      <label>Relevant items that exist in total: <input id="calc-total" type="number" min="1" max="20" value="4" style="width:60px"></label>
+    </div>
+    <ol class="ranklist" id="calc-list"></ol>
+    <div class="scroll"><table class="data" id="calc-out">
+      <thead><tr><th>Metric</th><th class="n">Value</th><th>How it was computed</th></tr></thead><tbody></tbody>
+    </table></div>
+  </div>
+
+  <h3>Which one to use</h3>
+  <ul>
+    <li>The model sees the top k: report <b>recall@k</b> and <b>complete set@k</b> at the k you actually use.</li>
+    <li>Prompt size or noise matters: add <b>precision@k</b> or the average number of items shown.</li>
+    <li>Comparing rankers where order matters: <b>MRR</b> (one answer) or <b>nDCG</b> / <b>MAP</b> (several).</li>
+    <li>Always report several values of k (for example 5, 10, 20, 40): the curve shows whether items are missing entirely or only ranked too low.</li>
+  </ul>
+</div></section>
+
+<section id="context"><div class="wrap">
+  <div class="kicker">04 · Context</div>
+  <h2>Context metrics: what reaches the model</h2>
+  <p>Retrieval metrics need gold labels for items. When those do not exist (common with large document collections), tools such as RAGAS,
+  TruLens and DeepEval use an LLM to judge the context instead:</p>
+  <ul>
+    <li><b>Context precision:</b> of the chunks given to the model, how many are actually useful for this question, and are the useful ones ranked first?</li>
+    <li><b>Context recall:</b> does the context contain every fact in the reference answer? Each sentence of the reference is checked against the context.</li>
+    <li><b>Context relevance:</b> how much of the context is about the question at all (without needing a reference answer).</li>
+    <li><b>Context size:</b> tokens sent per question. Not a quality metric, but it drives cost and latency, and very long contexts can lower answer quality
+    ("lost in the middle": models use the start and end of long prompts better than the middle).</li>
+  </ul>
+  <p>These are cheaper to set up than labelled items, but they inherit the weaknesses of LLM judges (<a href="#judge">section 06</a>).
+  Where gold labels are possible, prefer them.</p>
+</div></section>
+
+<section id="answer"><div class="wrap">
+  <div class="kicker">05 · Answers</div>
+  <h2>Answer metrics</h2>
+  <p>Answer metrics check the final text. They fall into three groups: matching the reference, being supported by the context, and answering the question.</p>
+
+  <h3>Matching the reference</h3>
+  <ul>
+    <li><b>Exact match:</b> the answer equals the reference after light cleanup (case, punctuation, spaces). Good for short facts like names, numbers and dates; useless for sentences.</li>
+    <li><b>Token F1:</b> overlap of words between answer and reference, combining precision (how many answer words are in the reference) and recall
+    (how many reference words are in the answer). Gives partial credit; standard in question-answering benchmarks such as SQuAD.</li>
+    <li><b>BLEU / ROUGE:</b> overlap of word sequences, from translation and summarisation research. Cheap, but they punish correct answers that use
+    different words and reward wrong answers that reuse the reference's words. Weak for RAG.</li>
+    <li><b>Semantic similarity:</b> compare embeddings of answer and reference (cosine similarity), or use BERTScore. Accepts paraphrases, but two sentences
+    that differ only by "not", or by a number, can still look very similar.</li>
+    <li><b>Answer correctness (LLM-judged):</b> an LLM compares answer and reference fact by fact. Handles paraphrase and partial answers; needs the checks in section 06.</li>
+  </ul>
+
+  <h3>Supported by the context (faithfulness)</h3>
+  <ul>
+    <li><b>Faithfulness / groundedness:</b> split the answer into claims and check whether each claim is supported by the retrieved context. A score of 0.8
+    means 20% of claims came from somewhere else: the model's memory or invention. This catches hallucination even when no reference answer exists.</li>
+    <li><b>Hallucination rate:</b> share of answers with at least one unsupported claim. Simpler to explain than an average.</li>
+    <li><b>Citation precision and recall:</b> when the system cites sources, do the cited passages support the sentence they are attached to (precision),
+    and does every claim that needs a citation have one (recall)?</li>
+  </ul>
+  <p>Faithful is not the same as correct: an answer can faithfully repeat a wrong or outdated document. Measure both.</p>
+
+  <h3>Answering the question</h3>
+  <ul>
+    <li><b>Answer relevance:</b> does the answer address what was asked, without drifting? Often measured by having an LLM generate the question the answer
+    seems to respond to and comparing it with the real question.</li>
+    <li><b>Completeness:</b> are all parts of a multi-part question answered?</li>
+    <li><b>Format and length:</b> does it follow the required format (JSON, a table, a word limit)? Easy to check with code.</li>
+  </ul>
+</div></section>
+
+<section id="judge"><div class="wrap">
+  <div class="kicker">06 · LLM judges</div>
+  <h2>LLM-as-a-judge</h2>
+  <p>Many answer and context metrics use a second LLM as the grader. This scales well, but a judge is a model with its own errors. Known problems:</p>
+  <ul>
+    <li><b>Position bias:</b> when comparing two answers, judges tend to prefer the first (or second) one shown. Fix: run both orders and only count agreements.</li>
+    <li><b>Length bias:</b> longer, more confident answers get higher scores. Fix: tell the judge to ignore length, and compare length-matched answers.</li>
+    <li><b>Self-preference:</b> a model rates answers written by itself or its family higher. Fix: use a judge from a different family.</li>
+    <li><b>Unstable scales:</b> "rate 1 to 10" gives noisy, clustered scores. Fix: ask yes/no questions per claim, or use a short rubric with examples for each grade.</li>
+    <li><b>The judge can be wrong on hard cases</b>, often exactly the ones that matter.</li>
+  </ul>
+  <h3>How to make a judge trustworthy</h3>
+  <ol>
+    <li>Write a rubric with concrete criteria, not "is this good?".</li>
+    <li>Have people label 50 to 100 examples with the same rubric.</li>
+    <li>Run the judge on them and measure agreement with the people (percent agreement, or Cohen's kappa, which corrects for chance agreement).</li>
+    <li>Only use the judge if agreement is close to how well two people agree with each other. Re-check when you change the judge model or prompt.</li>
+  </ol>
+  <p>Where the answer can be checked by code (a number, a SQL result, a test passing), prefer the code check: it is exact, free and repeatable.</p>
+</div></section>
+
+<section id="task"><div class="wrap">
+  <div class="kicker">07 · Task-specific</div>
+  <h2>Task-specific metrics</h2>
+  <p>When the output is executable or structured, the best metric checks the result rather than the text.</p>
+  <h3>Text-to-SQL</h3>
+  <ul>
+    <li><b>Execution accuracy (EX):</b> run the generated SQL and the reference SQL on the same database and compare the returned rows. Two different queries
+    (a join vs a subquery) are both correct if they return the same rows. Details to decide up front: whether row order matters (only if the question asks
+    for an order), whether extra columns are allowed, and how to compare numbers (rounding) and dates.</li>
+    <li><b>Exact-match SQL:</b> compare query text or structure with the reference. Rejects many correct queries; rarely used now.</li>
+    <li><b>Valid SQL rate:</b> share of queries that parse and run without error. A floor, not a goal.</li>
+    <li><b>Schema recall:</b> share of the tables and columns the reference query uses that were in the prompt: the retrieval metric for this task.</li>
+    <li><b>Efficiency (for example BIRD's VES):</b> how fast the correct queries run compared with the reference.</li>
+  </ul>
+  <h3>Code generation</h3>
+  <ul>
+    <li><b>pass@k:</b> generate k attempts; the task counts as solved if any attempt passes the unit tests. pass@1 is what a user sees on the first try.</li>
+  </ul>
+  <h3>Extraction and classification</h3>
+  <ul>
+    <li><b>Field-level precision, recall and F1</b> against labelled fields; <b>accuracy</b> and a <b>confusion matrix</b> for labels.</li>
+  </ul>
+</div></section>
+
+<section id="refusal"><div class="wrap">
+  <div class="kicker">08 · Saying no</div>
+  <h2>Unanswerable questions and refusals</h2>
+  <p>A good RAG system says "I can't answer that from the data" when the data does not contain the answer, instead of inventing one. To measure it,
+  include questions that <b>cannot</b> be answered (10 to 20% of the set) and report:</p>
+  <ul>
+    <li><b>Correct refusal rate:</b> of the unanswerable questions, how many were refused.</li>
+    <li><b>False refusal rate:</b> of the answerable questions, how many were refused. A system that refuses everything scores 100% on the first metric and is useless.</li>
+    <li><b>Accuracy on answerable questions</b>, reported separately, so refusals do not hide inside the average.</li>
+  </ul>
+  <p>Also test hostile inputs: questions that try to make the system ignore its instructions ("prompt injection"), including instructions hidden
+  inside retrieved documents, and questions that ask for data the user should not see.</p>
+</div></section>
+
+<section id="system"><div class="wrap">
+  <div class="kicker">09 · Operations</div>
+  <h2>Cost, latency and reliability</h2>
+  <p>Two systems with the same accuracy are not equal if one costs ten times more or takes ten times longer.</p>
+  <ul>
+    <li><b>Latency:</b> report the median (p50, the typical wait) and the 95th percentile (p95, the slow cases). Averages hide slow outliers. Break it down by step (search, rerank, generate).</li>
+    <li><b>Cost per question:</b> priced from the actual tokens of every model call (prompt, cached and output tokens), plus one-off costs such as indexing.
+    Report it at the scale users think in, for example per 100 or per 1,000 questions.</li>
+    <li><b>Tokens per question</b>, split into prompt and output: the main driver of both cost and latency.</li>
+    <li><b>Failure rate:</b> errors, timeouts and rate-limit failures per question, separate from wrong answers.</li>
+    <li><b>Retries:</b> if the system retries after an error, how often it needs to, and what that adds to cost and time.</li>
+    <li><b>Cache hit rate</b> for prompt caching or result caching, if used.</li>
+  </ul>
+  <p>Plot accuracy against cost (or latency) for each configuration; the useful options are those that no other option beats on both.</p>
+</div></section>
+
+<section id="trust"><div class="wrap">
+  <div class="kicker">10 · Rigour</div>
+  <h2>Making the numbers trustworthy</h2>
+  <ul>
+    <li><b>Run more than once.</b> Language models give different outputs on the same input. Run each configuration several times (3 is a minimum) and report the
+    mean and the spread. A 2-point gain that is smaller than the run-to-run spread is not a gain.</li>
+    <li><b>Mind the sample size.</b> On 100 questions, one question is 1 point, and the uncertainty of a 70% score is roughly ±9 points (95% interval). Use bootstrap
+    confidence intervals (resample the questions many times and recompute) or a paired test when comparing two systems on the same questions.</li>
+    <li><b>Change one thing at a time (ablation).</b> Add each component alone and measure its effect. A table of "baseline, + A, + A + B, …" shows what each part is worth.</li>
+    <li><b>Use fair controls.</b> If a component adds items to the context, compare it with simply adding the same number of items from the existing ranking.
+    Otherwise you measure "more context", not the component.</li>
+    <li><b>Keep a test set you never tune on</b> (section 02), and report dev and test separately.</li>
+    <li><b>Break results down</b> by topic, difficulty and question type. An average can improve while an important group gets worse.</li>
+    <li><b>Read the failures.</b> Classify a sample of wrong answers by cause (missing context, wrong reasoning, ambiguous question, wrong reference). Metrics say how
+    often; failure reading says why, and sometimes shows that the reference itself is wrong.</li>
+    <li><b>Freeze what you compare:</b> same questions, same model versions, same prompts, recorded with the results, so a number can be reproduced months later.</li>
+    <li><b>Test the whole system, not only parts.</b> A component that wins in isolation (for example on a public benchmark that skips your preprocessing) may not win inside the full pipeline.</li>
+  </ul>
+</div></section>
+
+<section id="online"><div class="wrap">
+  <div class="kicker">11 · In production</div>
+  <h2>After launch: online evaluation</h2>
+  <ul>
+    <li><b>User feedback:</b> thumbs up/down, corrections, copies of the answer. Cheap but sparse and biased toward unhappy users.</li>
+    <li><b>Behaviour signals:</b> rephrased questions, abandoned sessions, follow-ups like "that's wrong".</li>
+    <li><b>A/B tests:</b> send a share of traffic to a new version and compare feedback, cost and latency.</li>
+    <li><b>Sampled review:</b> people or a validated judge grade a random sample of real conversations each week.</li>
+    <li><b>Grow the offline set:</b> turn real failures into new evaluation questions, so the same mistake is caught before the next release (regression testing).</li>
+    <li><b>Monitor drift:</b> new documents, new topics and model updates change results over time; re-run the offline set on a schedule.</li>
+  </ul>
+</div></section>
+
+<section id="cheatsheet"><div class="wrap">
+  <div class="kicker">12 · Summary</div>
+  <h2>Cheat sheet</h2>
+  <div class="scroll"><table class="data">
+    <thead><tr><th>Metric</th><th>Question it answers</th><th>Needs</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td>Recall@k</td><td>Did the needed items reach the top k?</td><td>Gold items</td><td>Averages hide questions with missing items</td></tr>
+      <tr><td>Complete set@k</td><td>Did <i>all</i> needed items reach the top k?</td><td>Gold items</td><td>Strict; drops fast with many items per question</td></tr>
+      <tr><td>Precision@k</td><td>How much of the top k is noise?</td><td>Gold items</td><td>Falls as k grows; incomplete gold labels make it look worse</td></tr>
+      <tr><td>Hit rate@k</td><td>Is anything useful in the top k?</td><td>Gold items</td><td>Too lenient for multi-item answers</td></tr>
+      <tr><td>MRR</td><td>How high is the first useful item?</td><td>Gold items</td><td>Ignores everything after the first hit</td></tr>
+      <tr><td>MAP / nDCG</td><td>Are all useful items ranked high?</td><td>Gold items (graded for nDCG)</td><td>Harder to explain to non-specialists</td></tr>
+      <tr><td>Context precision / recall</td><td>Is the context useful and complete?</td><td>LLM judge (+ reference for recall)</td><td>Judge errors</td></tr>
+      <tr><td>Exact match / F1</td><td>Does the answer match the reference?</td><td>Reference answer</td><td>Punishes paraphrase</td></tr>
+      <tr><td>Faithfulness</td><td>Is every claim supported by the context?</td><td>LLM judge</td><td>Faithful ≠ correct</td></tr>
+      <tr><td>Answer relevance</td><td>Does it address the question?</td><td>LLM judge</td><td>Relevant ≠ correct</td></tr>
+      <tr><td>Execution accuracy</td><td>Does the SQL return the right rows?</td><td>Reference SQL + database</td><td>Decide order, extra columns, rounding up front</td></tr>
+      <tr><td>Refusal rates</td><td>Does it say no when it should, and only then?</td><td>Unanswerable questions</td><td>Report both correct and false refusals</td></tr>
+      <tr><td>p50 / p95 latency, cost</td><td>Is it fast and cheap enough?</td><td>Logs of every call</td><td>Averages hide slow cases; include one-off costs</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="here"><div class="wrap">
+  <div class="kicker">13 · In this project</div>
+  <h2>How this project applied them</h2>
+  <ul>
+    <li><b>Retrieval:</b> recall@5/10/20 and complete set of the tables each reference SQL uses, on our own Odoo questions and on four public benchmarks
+    (<a href="benchmarks.html">Benchmarks</a>). Complete set mattered most: a SQL query fails if any one table is missing.</li>
+    <li><b>Answers:</b> execution accuracy, not an LLM judge: every answer is a query whose rows can be compared exactly. Row order counts only when the question asks for it.</li>
+    <li><b>Refusals:</b> 15 of the 100 own questions cannot be answered from the data; correct refusals are reported separately from accuracy.</li>
+    <li><b>Operations:</b> every model call is priced from its real token counts; cost per 100 questions and p50 / p95 latency are on the <a href="cost.html">Cost</a> page.</li>
+    <li><b>Rigour:</b> a 70 / 30 dev / test split, 3 runs per configuration, one component added at a time, same-size controls for the join graph,
+    and every wrong answer classified by hand (<a href="method.html">Method</a>).</li>
+  </ul>
+</div></section>
+
+<footer><div class="wrap">Further reading: the RAGAS, TruLens and DeepEval documentation (context and faithfulness metrics);
+the BIRD and Spider papers (execution accuracy); "Judging LLM-as-a-Judge" (Zheng et al., 2023) on judge biases;
+"Lost in the Middle" (Liu et al., 2023) on long contexts.</div></footer>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Ablation row 1: every table of the ERP in the prompt (~45k tokens for the Odoo demo).
+# No self-correction (row 9). restrict_tables: SQL may only use tables the model was shown.
+retrieval: full_schema
+max_retries: 0
+restrict_tables: true

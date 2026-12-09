@@ -1,0 +1,6 @@
+# Hand-written table descriptions. They always win over LLM text (docs/01-architecture.md section 3).
+# Use them to fix a description that misleads retrieval, then re-run `make index`. Example:
+#   stock_quant: >-
+#     Current stock on hand per product and location.
+# Kept empty for the P2 ablation rows so they measure the automatic cards only.
+tables: {}

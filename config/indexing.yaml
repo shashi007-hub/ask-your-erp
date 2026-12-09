@@ -1,0 +1,10 @@
+# Schema index settings (P2). Sample values make cards concrete ("state: draft|sale|cancel") but must
+# never carry personal or free-text data (docs/09-security.md), so sampling is deliberately narrow:
+samples:
+  max_distinct: 12            # more distinct values than this = not a code list, skip the column
+  value_pattern: '^[a-z0-9_]{1,30}$'   # only code-like values (Odoo selection keys); names never match
+  column_types: [character varying]
+  deny_columns: '(^|_)(name|email|phone|mobile|street|street2|city|zip|vat|website|comment|note|description|login|ref|reference|barcode|signature|origin|token|password|secret|key|iban|acc_number|ip|url|subject|body)$'
+describe:
+  batch_size: 8               # tables per describe_schema call
+  max_columns_in_prompt: 25

@@ -1,0 +1,7 @@
+# Row 5 comparison: the rerank_llm model picks up to 15 of the 40 fused candidates.
+retrieval: hybrid
+reranker: llm
+candidates: 40
+top_k: 15
+max_retries: 0
+restrict_tables: true

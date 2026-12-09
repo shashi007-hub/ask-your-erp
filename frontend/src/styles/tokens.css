@@ -1,0 +1,58 @@
+/* Design tokens. One accent (violet), zinc neutrals, light + dark via [data-theme]. */
+
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --border: #e4e4e7;
+  --text: #18181b;
+  --text-muted: #71717a;
+  --accent: #7c3aed;
+  --accent-contrast: #ffffff;
+  --accent-soft: #ede9fe;
+  --accent-2: #2563eb; /* second gradient stop (violet → blue) */
+  --glow: rgb(124 58 237 / 0.1);
+  --shadow-sm: 0 1px 2px rgb(24 24 27 / 0.04), 0 1px 3px rgb(24 24 27 / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(24 24 27 / 0.08), 0 2px 4px -2px rgb(24 24 27 / 0.06);
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --radius: 0.625rem;
+  --radius-lg: 1rem;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --surface: #131316;
+  --surface-2: #1f1f24;
+  --border: #2b2b31;
+  --text: #fafafa;
+  --text-muted: #a1a1aa;
+  --accent: #a78bfa;
+  --accent-contrast: #18181b;
+  --accent-soft: rgb(167 139 250 / 0.14);
+  --accent-2: #60a5fa;
+  --glow: rgb(167 139 250 / 0.12);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 8px 24px -6px rgb(0 0 0 / 0.55);
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmarks — Ask Your ERP</title>
+<meta name="description" content="Table retrieval on Spider, BIRD, LiveSQLBench-large and BEAVER: recall at 10/20/30/40 tables, rerankers and the top-up.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="module" src="assets/bench.js"></script>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html">Ask Your <span>ERP</span></a>
+  <ul>
+    <li><a class="link" href="index.html">Story</a></li>
+    <li><a class="link" href="benchmarks.html">Benchmarks</a></li>
+    <li><a class="link" href="cost.html">Cost</a></li>
+    <li><a class="link" href="method.html">Method</a></li>
+    <li><a class="link" href="rag-eval.html">RAG metrics</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero wrap">
+  <div class="kicker">Beyond Odoo</div>
+  <h1>Table retrieval on public benchmarks</h1>
+  <p class="lede">Odoo questions were written by the person who built the system. To check the table-finding step on schemas nobody here
+  tuned for, public text-to-SQL benchmarks were recast as <b>table retrieval</b>: given a question and every table of its database,
+  rank the tables, and count how many of the ones the gold SQL uses land in the top <i>k</i>.</p>
+</header>
+
+<section id="datasets"><div class="wrap">
+  <div class="kicker">01 · The benchmarks</div>
+  <h2>The four benchmarks and their size</h2>
+  <p>Source: Snowflake's SQL-Schema-Retrieval collection, which turns each benchmark into a corpus of tables, a set of questions and the gold tables per question.</p>
+  <div class="scroll"><table class="data" id="ds-table">
+    <thead><tr><th>Benchmark</th><th>What it is</th><th class="n">Tables</th><th class="n">Databases</th><th class="n">Largest DB</th><th class="n">Questions</th><th class="n">Gold tables / q</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p><b>Spider and BIRD are solved for retrieval:</b> plain hybrid search puts
+  <span data-v="bench.bare.spider.hybrid" data-f="pct1"></span> and <span data-v="bench.bare.bird.hybrid" data-f="pct1"></span> of the needed tables in the top 10,
+  because no database has more than 15 tables. The rest of this page is about the two benchmarks where that stops being true.</p>
+</div></section>
+
+<section id="pool"><div class="wrap">
+  <div class="kicker">02 · Where needed tables are lost</div>
+  <h2>Needed tables are lost when the 40 search results are cut down to 10</h2>
+  <p>Before the SQL writer runs, retrieval has two steps:</p>
+  <ol>
+    <li><b>Search</b> ranks every table of the question's database and keeps the top 40 (the candidate pool).</li>
+    <li><b>Cut</b>: only the first 10 go into the SQL writer's prompt. Optionally a reranker reorders the 40 before the cut.</li>
+  </ol>
+  <p>The chart shows, for each cut-off, the share of needed tables that are in the list. A needed table missing at 40 means step 1 failed:
+  search never found it. A table present at 40 but missing at 10 means step 2 lost it: search found it but ranked it 11th to 40th.
+  The gap between the “top 40” and “top 10” points is therefore the loss at the cut, and it is the larger of the two.</p>
+  <div class="controls"><div class="seg" id="pool-ds">
+    <button value="livesqlbench_large_table" aria-pressed="true">LiveSQLBench-large</button><button value="beaver">BEAVER</button>
+  </div></div>
+  <div class="legend" id="pool-legend"></div>
+  <div id="pool-chart"></div>
+  <p id="pool-note"></p>
+  <div class="grid3">
+    <div class="card"><h3>Hybrid</h3><p>Vector (bge-m3) + BM25 over the table cards, merged by reciprocal rank fusion. Free, ~0.3 s. This is also what fills the pool of 40.</p></div>
+    <div class="card"><h3>+ bge reranker</h3><p>A local cross-encoder rescoring each of the 40 (question, card) pairs. Free, but 10–65 s a question on CPU here.</p></div>
+    <div class="card"><h3>+ LLM reranker, topped up</h3><p>An LLM reads the 40 names and descriptions and picks what is needed (~4 tables). Its picks go first, then the hybrid order fills the rest. <span data-v="cost.beaver_rerank.inr" data-f="money100"></span> per 100 questions, ~1.7 s each.</p></div>
+  </div>
+</div></section>
+
+<section id="topup"><div class="wrap">
+  <div class="kicker">03 · Top-up</div>
+  <h2>Top-up: filling the rest of the top 10 after the LLM reranker</h2>
+  <p>The LLM reranker is picky: it returns only the tables it is sure of. Scored alone, its 3–4 picks miss needed tables it was unsure about.
+  Topping up keeps its picks at the front and fills the remaining slots from the search ranking, skipping duplicates. No extra model call.
+  Illustration with a top 5, for a question that needs <code>orders</code>, <code>customers</code> and <code>order_lines</code>:</p>
+  <div class="controls"><button class="btn" id="topup-play">Play</button><span class="note">orange = a table the question needs</span></div>
+  <div id="topup-svg"></div>
+  <p>Where the gain comes from: tables the LLM lifts from ranks 11–40 into the top 10. On LiveSQLBench-large the topped-up list reached
+  <b data-v="bench.system.livesqlbench_large_table.cards.recall.hybrid+llm.0" data-f="pct1"></b> at 10 tables against
+  <span data-v="bench.system.livesqlbench_large_table.cards.recall.hybrid.0" data-f="pct1"></span> for search alone; on BEAVER
+  <b data-v="bench.system.beaver.cards.recall.hybrid+llm.0" data-f="pct1"></b> against <span data-v="bench.system.beaver.cards.recall.hybrid.0" data-f="pct1"></span>.</p>
+</div></section>
+
+<section id="ladder"><div class="wrap">
+  <div class="kicker">04 · Step by step</div>
+  <h2>Recall at 10 tables after each added component</h2>
+  <div class="controls"><div class="seg" id="ladder-ds">
+    <button value="livesqlbench_large_table" aria-pressed="true">LiveSQLBench-large</button><button value="beaver">BEAVER</button>
+  </div></div>
+  <div id="ladder-chart"></div>
+  <p class="note">Rows marked * are the 40-question sample (1 question ≈ 2.5 points); the others use every question. “Bare” = the benchmark's raw table text (columns and sample rows).
+  Cards are written blind: the describing LLM sees one table's columns and sample rows, never a question.</p>
+</div></section>
+
+<section id="joins"><div class="wrap">
+  <div class="kicker">05 · Join graph</div>
+  <h2>Does following foreign keys find the tables search missed?</h2>
+  <p>The join graph takes the top 5 tables of a ranking, finds foreign-key paths between them (at most one bridge table between two),
+  and adds the tables on those paths after the top 10. Adding tables always raises recall a little, so each row is compared with a
+  <b>same-size control</b>: the plain ranking extended by the same number of extra tables. Only the difference to the control is the
+  graph's own contribution. LiveSQLBench-large, 40-question sample, blind cards:</p>
+  <div class="scroll"><table class="data" id="joins-table">
+    <thead><tr><th>Ranking</th><th class="n">Top 10</th><th class="n">+ join graph</th><th class="n">Same-size control</th><th class="n">Graph's own gain</th><th class="n">Extra tables per question</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p>The graph finds link tables that the question's words never point to, worth 3 to 5 points over search or the bge reranker.
+  After the LLM reranker with top-up those tables are already in the top 10, so it adds nothing. On Odoo it added join conditions
+  but no missing tables (<a href="index.html#joins">explained on the Story page</a>); BEAVER has no foreign keys to follow.</p>
+</div></section>
+
+<section id="beaver"><div class="wrap">
+  <div class="kicker">06 · Why BEAVER is hard</div>
+  <h2>Why BEAVER is harder: questions that need many tables, and tables that look alike</h2>
+  <p>BEAVER questions need <span data-v="bench.stats.beaver.avg_gold_tables"></span> tables on average, against
+  <span data-v="bench.stats.spider.avg_gold_tables"></span> on Spider. Recall at 10 by how many tables a question needs (cards + hybrid, all questions):</p>
+  <div id="breadth-chart"></div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card"><h3>Link tables nobody names</h3><p><code>neutron.standardattributes</code> and <code>tags</code> were missed in 18 of 18 questions that need them:
+    they exist only to join. A foreign-key join graph can add such tables (it does on LiveSQLBench-large, below), but BEAVER's documents declare no foreign keys.</p></div>
+    <div class="card"><h3>Copies and siblings crowd the list</h3><p>Nova keeps <code>shadow_*</code> archive copies of its tables (193 of 2,090 top-10 slots).
+    The warehouse has near-synonyms: three “department” tables, three “person” tables.</p></div>
+    <div class="card"><h3>IDs instead of words</h3><p>43 questions name things by UUID or IP address. The IDs carry no meaning for search; only the few descriptive words do.</p></div>
+    <div class="card"><h3>What would help</h3><p>A cut-off that grows with the question; down-ranking archive copies when the live table is present; foreign keys where a schema has them. Not tuned: benchmark-specific rules would be unfair.</p></div>
+  </div>
+</div></section>
+
+<section id="honesty"><div class="wrap">
+  <div class="kicker">07 · Limits</div>
+  <h2>Limits of these results</h2>
+  <ul>
+    <li><b>Recall, not answers.</b> These runs measure table finding only. Answer accuracy is measured on Odoo, not on these benchmarks.</li>
+    <li><b>Small reranker samples.</b> Rerankers ran on 40 questions per benchmark (cost and CPU time). The search-only rows use all questions.</li>
+    <li><b>Not compared with published results.</b> Splits, metrics and settings differ, so no leaderboard claim is made.</li>
+    <li><b>The LLM reranker sees names and descriptions only</b>, the same as in the app, never sample rows.</li>
+  </ul>
+</div></section>
+
+<footer><div class="wrap">Numbers from <code>eval/results/schema-*.json</code>; analysis in <code>eval/results/beaver-analysis.md</code> and <code>livesqlbench-large-system.md</code>.</div></footer>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+ "subset": "beaver",
+ "sample": 40,
+ "results": {
+  "cards": {
+   "llm_kept": 4.15,
+   "hybrid:recall@10": 0.6633,
+   "hybrid:recall@20": 0.8609,
+   "hybrid:recall@30": 0.9209,
+   "hybrid:recall@40": 0.9379,
+   "hybrid:joins_app": 0.6633,
+   "hybrid:same_size_app": 0.6633,
+   "hybrid:added_app": 0.0,
+   "hybrid:joins_generic": 0.6633,
+   "hybrid:same_size_generic": 0.6633,
+   "hybrid:added_generic": 0.0,
+   "hybrid+bge:recall@10": 0.7192,
+   "hybrid+bge:recall@20": 0.8739,
+   "hybrid+bge:recall@30": 0.9343,
+   "hybrid+bge:recall@40": 0.9379,
+   "hybrid+bge:joins_app": 0.7192,
+   "hybrid+bge:same_size_app": 0.7192,
+   "hybrid+bge:added_app": 0.0,
+   "hybrid+bge:joins_generic": 0.7192,
+   "hybrid+bge:same_size_generic": 0.7192,
+   "hybrid+bge:added_generic": 0.0,
+   "hybrid+llm:recall@10": 0.8143,
+   "hybrid+llm:recall@20": 0.8772,
+   "hybrid+llm:recall@30": 0.9322,
+   "hybrid+llm:recall@40": 0.9379,
+   "hybrid+llm:joins_app": 0.8143,
+   "hybrid+llm:same_size_app": 0.8143,
+   "hybrid+llm:added_app": 0.0,
+   "hybrid+llm:joins_generic": 0.8143,
+   "hybrid+llm:same_size_generic": 0.8143,
+   "hybrid+llm:added_generic": 0.0,
+   "queries": 40
+  }
+ }
+}

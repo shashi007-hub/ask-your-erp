@@ -1,0 +1,7 @@
+# Ablation row 5: + bge-reranker-v2-m3 (local cross-encoder) picks 15 of the 40 fused candidates.
+retrieval: hybrid
+reranker: bge
+candidates: 40
+top_k: 15
+max_retries: 0
+restrict_tables: true

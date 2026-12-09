@@ -1,0 +1,79 @@
+<header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-xs font-medium uppercase tracking-wider text-accent">Schema explorer</p>
+    <h1 class="mt-1 text-3xl font-semibold tracking-tight">What the ERP contains</h1>
+    <p class="mt-1 text-sm text-muted">
+      Every table has a card: what it is, its key columns and code values. Questions are matched
+      against these cards.
+    </p>
+  </div>
+  @if (status(); as s) {
+    <p class="inline-flex items-center gap-2 text-xs text-muted" data-testid="index-status">
+      <svg lucideDatabase class="size-3.5"></svg>
+      @if (s.indexed) {
+        {{ s.card_count }} cards · built {{ s.built_at?.slice(0, 16)?.replace('T', ' ') }}
+      } @else {
+        Not indexed yet — run <code>make index</code>
+      }
+    </p>
+  }
+</header>
+
+<div class="relative mb-5 max-w-md">
+  <svg lucideSearch class="pointer-events-none absolute left-3 top-3 size-4 text-muted"></svg>
+  <label for="schema-search" class="sr-only">Search tables</label>
+  <input
+    uiInput
+    id="schema-search"
+    class="pl-9"
+    placeholder="Search tables: invoice, stock, vendor…  ( / )"
+    [ngModel]="query()"
+    (ngModelChange)="onQuery($event)"
+    data-testid="schema-search"
+  />
+</div>
+
+@if (!loading() && tables().length === 0) {
+  <ui-empty-state heading="No tables match">Try another word, or clear the search.</ui-empty-state>
+} @else {
+  <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Tables">
+    @for (t of tables(); track t.name) {
+      <li>
+        <button
+          type="button"
+          class="flex h-full w-full flex-col gap-1 rounded-[var(--radius-lg)] border border-border bg-surface p-4 text-left shadow-card transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lift"
+          (click)="selected.set(t.name)"
+        >
+          <span class="font-mono text-[13px] text-accent">{{ t.name }}</span>
+          <span class="text-sm font-medium">{{ t.label ?? '' }}</span>
+          <span class="line-clamp-2 text-xs text-muted">{{ t.description }}</span>
+          <span class="mt-auto pt-2 text-[11px] tabular text-muted">
+            {{ t.column_count }} columns · {{ rows(t.row_count_estimate) }} rows
+          </span>
+        </button>
+      </li>
+    }
+    @if (loading()) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <li><ui-skeleton class="h-32 w-full" /></li>
+      }
+    }
+  </ul>
+  @if (next() && !loading()) {
+    <div class="mt-5 flex justify-center">
+      <button
+        type="button"
+        class="text-sm font-medium text-accent hover:underline"
+        (click)="load(true)"
+      >
+        Load more tables
+      </button>
+    </div>
+  }
+}
+
+<app-table-detail
+  [name]="selected()"
+  (closed)="selected.set(null)"
+  (navigate)="selected.set($event)"
+/>

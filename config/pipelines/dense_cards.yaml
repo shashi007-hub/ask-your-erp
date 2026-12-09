@@ -1,0 +1,5 @@
+# Ablation row 3: + schema cards (label, description, key columns, code values), dense search.
+retrieval: dense_cards
+top_k: 15
+max_retries: 0
+restrict_tables: true

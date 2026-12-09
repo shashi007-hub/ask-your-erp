@@ -1,0 +1,2874 @@
+{
+ "own_erp": {
+  "tables": 522,
+  "rules": 14,
+  "examples": 8,
+  "suite": {
+   "dev_answerable": 58,
+   "test_answerable": 27,
+   "dev_unanswerable": 12,
+   "test_unanswerable": 3
+  },
+  "dev": {
+   "dense_cards": {
+    "ex": 0.4023,
+    "recall_5": 0.4865,
+    "complete_set": 0.5345,
+    "correct_refusal": 1.0,
+    "context_tokens": 3991.3286,
+    "cost_inr_per_q": 0.0241,
+    "p50_ms": 1084.0,
+    "p95_ms": 1905.3333,
+    "valid_sql": 0.5115,
+    "ex_std": 0.0163,
+    "runs": 3,
+    "questions": 70
+   },
+   "dense_names": {
+    "ex": 0.1379,
+    "recall_5": 0.3141,
+    "complete_set": 0.1897,
+    "correct_refusal": 1.0,
+    "context_tokens": 1850.1857,
+    "cost_inr_per_q": 0.0108,
+    "p50_ms": 807.3333,
+    "p95_ms": 1602.3333,
+    "valid_sql": 0.1897,
+    "ex_std": 0.0,
+    "runs": 3,
+    "questions": 70
+   },
+   "examples": {
+    "ex": 0.7586,
+    "recall_5": 0.6954,
+    "complete_set": 0.9483,
+    "correct_refusal": 1.0,
+    "context_tokens": 6212.6286,
+    "cost_inr_per_q": 0.0184,
+    "p50_ms": 2432.3333,
+    "p95_ms": 3693.0,
+    "valid_sql": 0.9483,
+    "ex_std": 0.0141,
+    "runs": 3,
+    "questions": 70
+   },
+   "full": {
+    "ex": 0.7701,
+    "recall_5": 0.6954,
+    "complete_set": 0.9483,
+    "correct_refusal": 1.0,
+    "context_tokens": 6212.6286,
+    "cost_inr_per_q": 0.0148,
+    "p50_ms": 2588.0,
+    "p95_ms": 3790.6667,
+    "valid_sql": 0.9655,
+    "ex_std": 0.0163,
+    "runs": 3,
+    "questions": 70
+   },
+   "full_llmrerank": {
+    "ex": 0.7701,
+    "recall_5": 0.9405,
+    "complete_set": 0.9483,
+    "correct_refusal": 1.0,
+    "context_tokens": 3652.0619,
+    "cost_inr_per_q": 0.0501,
+    "p50_ms": 8626.0,
+    "p95_ms": 11047.3333,
+    "valid_sql": 0.9655,
+    "ex_std": 0.0081,
+    "runs": 3,
+    "questions": 70
+   },
+   "full_schema": {
+    "ex": 0.7471,
+    "recall_5": 0.0057,
+    "complete_set": 1.0,
+    "correct_refusal": 1.0,
+    "context_tokens": 42195.0,
+    "cost_inr_per_q": 0.0228,
+    "p50_ms": 1280.0,
+    "p95_ms": 1936.0,
+    "valid_sql": 0.9483,
+    "ex_std": 0.0081,
+    "runs": 3,
+    "questions": 70
+   },
+   "hybrid": {
+    "ex": 0.4483,
+    "recall_5": 0.5095,
+    "complete_set": 0.5862,
+    "correct_refusal": 1.0,
+    "context_tokens": 3688.7143,
+    "cost_inr_per_q": 0.0225,
+    "p50_ms": 1096.3333,
+    "p95_ms": 1823.0,
+    "valid_sql": 0.569,
+    "ex_std": 0.0,
+    "runs": 3,
+    "questions": 70
+   },
+   "hybrid_llmrerank": {
+    "ex": 0.546,
+    "recall_5": 0.8658,
+    "complete_set": 0.7069,
+    "correct_refusal": 1.0,
+    "context_tokens": 1242.6095,
+    "cost_inr_per_q": 0.0373,
+    "p50_ms": 2296.6667,
+    "p95_ms": 3514.3333,
+    "valid_sql": 0.7414,
+    "ex_std": 0.0081,
+    "runs": 3,
+    "questions": 70
+   },
+   "hybrid_rerank": {
+    "ex": 0.5287,
+    "recall_5": 0.6954,
+    "complete_set": 0.6897,
+    "correct_refusal": 1.0,
+    "context_tokens": 4809.2571,
+    "cost_inr_per_q": 0.0278,
+    "p50_ms": 17948.0,
+    "p95_ms": 20864.0,
+    "valid_sql": 0.6897,
+    "ex_std": 0.0081,
+    "runs": 3,
+    "questions": 70
+   },
+   "joins": {
+    "ex": 0.546,
+    "recall_5": 0.6954,
+    "complete_set": 0.6897,
+    "correct_refusal": 1.0,
+    "context_tokens": 4820.8143,
+    "cost_inr_per_q": 0.0128,
+    "p50_ms": 2121.0,
+    "p95_ms": 3268.6667,
+    "valid_sql": 0.6897,
+    "ex_std": 0.0081,
+    "runs": 3,
+    "questions": 70
+   },
+   "rules": {
+    "ex": 0.5977,
+    "recall_5": 0.6954,
+    "complete_set": 0.8448,
+    "correct_refusal": 1.0,
+    "context_tokens": 5561.5571,
+    "cost_inr_per_q": 0.018,
+    "p50_ms": 2162.6667,
+    "p95_ms": 3504.6667,
+    "valid_sql": 0.8448,
+    "ex_std": 0.0081,
+    "runs": 3,
+    "questions": 70
+   }
+  },
+  "dev_v2": {
+   "full_llmrerank": {
+    "ex": 0.8563,
+    "recall_5": 0.942,
+    "complete_set": 0.9483,
+    "correct_refusal": 1.0,
+    "context_tokens": 3648.319,
+    "cost_inr_per_q": 0.0541,
+    "p50_ms": 5244.0,
+    "p95_ms": 9362.3333,
+    "valid_sql": 0.977,
+    "ex_std": 0.0081,
+    "runs": 3,
+    "questions": 70
+   },
+   "full_schema": {
+    "ex": 0.8103,
+    "recall_5": 0.0057,
+    "complete_set": 1.0,
+    "correct_refusal": 1.0,
+    "context_tokens": 42195.0,
+    "cost_inr_per_q": 0.0233,
+    "p50_ms": 2119.6667,
+    "p95_ms": 3105.6667,
+    "valid_sql": 0.9483,
+    "ex_std": 0.0141,
+    "runs": 3,
+    "questions": 70
+   }
+  },
+  "test": {
+   "full": {
+    "ex": 0.8519,
+    "recall_5": 0.5994,
+    "complete_set": 0.8889,
+    "correct_refusal": 1.0,
+    "context_tokens": 6251.3667,
+    "cost_inr_per_q": 0.1155,
+    "p50_ms": 14923.0,
+    "p95_ms": 25763.0,
+    "valid_sql": 0.8889,
+    "ex_std": 0.0,
+    "runs": 1,
+    "questions": 30
+   },
+   "full_llmrerank": {
+    "ex": 0.8519,
+    "recall_5": 0.9444,
+    "complete_set": 0.963,
+    "correct_refusal": 1.0,
+    "context_tokens": 3764.4333,
+    "cost_inr_per_q": 0.0761,
+    "p50_ms": 13176.0,
+    "p95_ms": 23038.0,
+    "valid_sql": 1.0,
+    "ex_std": 0.0,
+    "runs": 1,
+    "questions": 30
+   },
+   "full_schema": {
+    "ex": 0.7778,
+    "recall_5": 0.0123,
+    "complete_set": 1.0,
+    "correct_refusal": 1.0,
+    "context_tokens": 42195.0,
+    "cost_inr_per_q": 0.039,
+    "p50_ms": 2849.0,
+    "p95_ms": 4150.0,
+    "valid_sql": 1.0,
+    "ex_std": 0.0,
+    "runs": 1,
+    "questions": 30
+   },
+   "hybrid_llmrerank": {
+    "ex": 0.4444,
+    "recall_5": 0.8395,
+    "complete_set": 0.6296,
+    "correct_refusal": 1.0,
+    "context_tokens": 1059.3667,
+    "cost_inr_per_q": 0.0363,
+    "p50_ms": 7680.0,
+    "p95_ms": 14366.0,
+    "valid_sql": 0.6296,
+    "ex_std": 0.0,
+    "runs": 1,
+    "questions": 30
+   }
+  },
+  "test_v2": {
+   "full_llmrerank": {
+    "ex": 0.9259,
+    "recall_5": 0.9352,
+    "complete_set": 0.963,
+    "correct_refusal": 1.0,
+    "context_tokens": 3765.4333,
+    "cost_inr_per_q": 0.0837,
+    "p50_ms": 11714.0,
+    "p95_ms": 19145.0,
+    "valid_sql": 0.963,
+    "ex_std": 0.0,
+    "runs": 1,
+    "questions": 30
+   }
+  },
+  "unguarded_dense_names_ex": 0.5167,
+  "failures": [
+   {
+    "cause": "Adds a filter the question did not ask for",
+    "n": 6,
+    "also_full_schema": 5,
+    "retrieval": false,
+    "example": "“How many sales orders does each salesperson have?”",
+    "detail": "The SQL adds state = 'sale' (confirmed only). The gold answer counts every order."
+   },
+   {
+    "cause": "A business rule overrides the question's wording",
+    "n": 2,
+    "also_full_schema": 1,
+    "retrieval": false,
+    "example": "“Which delivery orders are neither done nor cancelled yet?”",
+    "detail": "The glossary's “waiting” states (confirmed, waiting, assigned) were used instead of NOT IN ('done','cancel'), which leaves out drafts."
+   },
+   {
+    "cause": "Ambiguous amount or output format",
+    "n": 2,
+    "also_full_schema": 1,
+    "retrieval": false,
+    "example": "“Total of confirmed sales per customer country”",
+    "detail": "Used amount_untaxed where the gold uses amount_total."
+   },
+   {
+    "cause": "Right tables, wrong source of truth",
+    "n": 2,
+    "also_full_schema": 2,
+    "retrieval": false,
+    "example": "“Products we have bought from more than one vendor”",
+    "detail": "Used vendor price lists (product_supplierinfo) instead of purchase order lines."
+   },
+   {
+    "cause": "A needed table was not retrieved",
+    "n": 2,
+    "also_full_schema": 0,
+    "retrieval": true,
+    "example": "“Total debit per account type”",
+    "detail": "account_account was not among the selected tables; the model refused to answer."
+   }
+  ],
+  "table_map": [
+   [
+    "account_account",
+    18
+   ],
+   [
+    "account_account_account_merge_wizard_rel",
+    2
+   ],
+   [
+    "account_account_account_tag",
+    2
+   ],
+   [
+    "account_account_res_company_rel",
+    2
+   ],
+   [
+    "account_account_tag",
+    10
+   ],
+   [
+    "account_account_tag_account_move_line_rel",
+    2
+   ],
+   [
+    "account_account_tag_account_tax_repartition_line_rel",
+    2
+   ],
+   [
+    "account_account_tag_product_template_rel",
+    2
+   ],
+   [
+    "account_account_tax_default_rel",
+    2
+   ],
+   [
+    "account_accrued_orders_wizard",
+    13
+   ],
+   [
+    "account_analytic_account",
+    12
+   ],
+   [
+    "account_analytic_applicability",
+    11
+   ],
+   [
+    "account_analytic_distribution_model",
+    13
+   ],
+   [
+    "account_analytic_line",
+    28
+   ],
+   [
+    "account_analytic_line_stock_move_rel",
+    2
+   ],
+   [
+    "account_analytic_plan",
+    13
+   ],
+   [
+    "account_automatic_entry_wizard",
+    12
+   ],
+   [
+    "account_automatic_entry_wizard_account_move_line_rel",
+    2
+   ],
+   [
+    "account_autopost_bills_wizard",
+    7
+   ],
+   [
+    "account_bank_statement",
+    17
+   ],
+   [
+    "account_bank_statement_ir_attachment_rel",
+    2
+   ],
+   [
+    "account_bank_statement_line",
+    23
+   ],
+   [
+    "account_cash_rounding",
+    14
+   ],
+   [
+    "account_cash_rounding_account_payment_method_line_rel",
+    2
+   ],
+   [
+    "account_cash_rounding_res_currency_rel",
+    2
+   ],
+   [
+    "account_cash_rounding_res_partner_category_rel",
+    2
+   ],
+   [
+    "account_financial_year_op",
+    6
+   ],
+   [
+    "account_fiscal_position",
+    18
+   ],
+   [
+    "account_fiscal_position_account",
+    9
+   ],
+   [
+    "account_fiscal_position_account_tax_rel",
+    2
+   ],
+   [
+    "account_fiscal_position_res_country_state_rel",
+    2
+   ],
+   [
+    "account_full_reconcile",
+    5
+   ],
+   [
+    "account_incoterms",
+    8
+   ],
+   [
+    "account_invoice_transaction_rel",
+    2
+   ],
+   [
+    "account_journal",
+    33
+   ],
+   [
+    "account_journal_account_reconcile_model_rel",
+    2
+   ],
+   [
+    "account_journal_group",
+    7
+   ],
+   [
+    "account_lock_exception",
+    13
+   ],
+   [
+    "account_merge_wizard",
+    6
+   ],
+   [
+    "account_merge_wizard_line",
+    11
+   ],
+   [
+    "account_move",
+    77
+   ],
+   [
+    "account_move_account_move_send_batch_wizard_rel",
+    2
+   ],
+   [
+    "account_move__account_payment",
+    2
+   ],
+   [
+    "account_move_account_resequence_wizard_rel",
+    2
+   ],
+   [
+    "account_move_line",
+    61
+   ],
+   [
+    "account_move_line_account_tax_rel",
+    2
+   ],
+   [
+    "account_move_purchase_order_rel",
+    2
+   ],
+   [
+    "account_move_reversal",
+    9
+   ],
+   [
+    "account_move_reversal_move",
+    2
+   ],
+   [
+    "account_move_reversal_new_move",
+    2
+   ],
+   [
+    "account_move_send_batch_wizard",
+    5
+   ],
+   [
+    "account_move_send_wizard",
+    17
+   ],
+   [
+    "account_move_send_wizard_res_partner_rel",
+    2
+   ],
+   [
+    "account_move_validate_account_move_rel",
+    2
+   ],
+   [
+    "account_partial_reconcile",
+    17
+   ],
+   [
+    "account_payment",
+    35
+   ],
+   [
+    "account_payment_account_bank_statement_line_rel",
+    2
+   ],
+   [
+    "account_payment_method",
+    8
+   ],
+   [
+    "account_payment_method_line",
+    11
+   ],
+   [
+    "account_payment_register",
+    29
+   ],
+   [
+    "account_payment_register_move_line_rel",
+    2
+   ],
+   [
+    "account_payment_term",
+    15
+   ],
+   [
+    "account_payment_term_line",
+    11
+   ],
+   [
+    "account_reconcile_model",
+    22
+   ],
+   [
+    "account_reconcile_model_line",
+    15
+   ],
+   [
+    "account_reconcile_model_line_account_tax_rel",
+    2
+   ],
+   [
+    "account_reconcile_model_res_partner_rel",
+    2
+   ],
+   [
+    "account_report",
+    40
+   ],
+   [
+    "account_report_column",
+    13
+   ],
+   [
+    "account_report_expression",
+    16
+   ],
+   [
+    "account_report_external_value",
+    13
+   ],
+   [
+    "account_report_line",
+    18
+   ],
+   [
+    "account_report_section_rel",
+    2
+   ],
+   [
+    "account_resequence_wizard",
+    9
+   ],
+   [
+    "account_secure_entries_wizard",
+    7
+   ],
+   [
+    "account_setup_bank_manual_config",
+    9
+   ],
+   [
+    "account_tax",
+    34
+   ],
+   [
+    "account_tax_alternatives",
+    2
+   ],
+   [
+    "account_tax_filiation_rel",
+    2
+   ],
+   [
+    "account_tax_group",
+    11
+   ],
+   [
+    "account_tax_purchase_order_line_rel",
+    2
+   ],
+   [
+    "account_tax_repartition_line",
+    13
+   ],
+   [
+    "account_tax_sale_order_line_rel",
+    2
+   ],
+   [
+    "account_tax_sale_order_template_line_rel",
+    2
+   ],
+   [
+    "activity_attachment_rel",
+    2
+   ],
+   [
+    "adjusting_entries__account_move",
+    2
+   ],
+   [
+    "auth_passkey_key",
+    9
+   ],
+   [
+    "auth_passkey_key_create",
+    6
+   ],
+   [
+    "auth_totp_rate_limit_log",
+    8
+   ],
+   [
+    "barcode_nomenclature",
+    9
+   ],
+   [
+    "barcode_rule",
+    15
+   ],
+   [
+    "base_document_layout",
+    8
+   ],
+   [
+    "base_enable_profiling_wizard",
+    7
+   ],
+   [
+    "base_import_import",
+    9
+   ],
+   [
+    "base_import_mapping",
+    8
+   ],
+   [
+    "base_import_module",
+    11
+   ],
+   [
+    "base_language_export",
+    13
+   ],
+   [
+    "base_language_import",
+    10
+   ],
+   [
+    "base_language_install",
+    6
+   ],
+   [
+    "base_module_install_request",
+    9
+   ],
+   [
+    "base_module_install_review",
+    6
+   ],
+   [
+    "base_module_uninstall",
+    5
+   ],
+   [
+    "base_module_uninstall_ir_module_module_rel",
+    2
+   ],
+   [
+    "base_module_update",
+    8
+   ],
+   [
+    "base_module_upgrade",
+    6
+   ],
+   [
+    "base_partner_merge_automatic_wizard",
+    17
+   ],
+   [
+    "base_partner_merge_automatic_wizard_res_partner_rel",
+    2
+   ],
+   [
+    "base_partner_merge_line",
+    8
+   ],
+   [
+    "bill_to_po_wizard",
+    7
+   ],
+   [
+    "bus_bus",
+    7
+   ],
+   [
+    "clearing_label",
+    7
+   ],
+   [
+    "confirm_stock_sms",
+    5
+   ],
+   [
+    "crm_tag",
+    7
+   ],
+   [
+    "crm_team",
+    11
+   ],
+   [
+    "crm_team_member",
+    8
+   ],
+   [
+    "crm_team_sale_order_template_rel",
+    2
+   ],
+   [
+    "customer_product_reference",
+    8
+   ],
+   [
+    "decimal_precision",
+    7
+   ],
+   [
+    "digest_digest",
+    16
+   ],
+   [
+    "digest_digest_res_users_rel",
+    2
+   ],
+   [
+    "digest_test",
+    6
+   ],
+   [
+    "digest_test_res_users_rel",
+    2
+   ],
+   [
+    "digest_tip",
+    9
+   ],
+   [
+    "digest_tip_res_users_rel",
+    2
+   ],
+   [
+    "discuss_call_history",
+    9
+   ],
+   [
+    "discuss_category",
+    7
+   ],
+   [
+    "discuss_channel",
+    20
+   ],
+   [
+    "discuss_channel_last_interest_update",
+    3
+   ],
+   [
+    "discuss_channel_member",
+    19
+   ],
+   [
+    "discuss_channel_res_groups_rel",
+    2
+   ],
+   [
+    "discuss_channel_rtc_session",
+    12
+   ],
+   [
+    "discuss_gif_favorite",
+    6
+   ],
+   [
+    "discuss_voice_metadata",
+    6
+   ],
+   [
+    "email_template_attachment_rel",
+    2
+   ],
+   [
+    "header_footer_quotation_template_rel",
+    2
+   ],
+   [
+    "html_editor_converter_test",
+    16
+   ],
+   [
+    "html_editor_converter_test_sub",
+    6
+   ],
+   [
+    "iap_account_res_company_rel",
+    2
+   ],
+   [
+    "iap_account_res_users_rel",
+    2
+   ],
+   [
+    "iap_service",
+    11
+   ],
+   [
+    "iap_service_pack",
+    10
+   ],
+   [
+    "ir_access",
+    12
+   ],
+   [
+    "ir_act_client",
+    18
+   ],
+   [
+    "ir_actions",
+    13
+   ],
+   [
+    "ir_actions_server_history",
+    7
+   ],
+   [
+    "ir_actions_todo",
+    9
+   ],
+   [
+    "ir_act_report_xml",
+    24
+   ],
+   [
+    "ir_act_server",
+    52
+   ],
+   [
+    "ir_act_server_group_rel",
+    2
+   ],
+   [
+    "ir_act_server_mail_message_subtype_rel",
+    2
+   ],
+   [
+    "ir_act_server_res_partner_rel",
+    2
+   ],
+   [
+    "ir_act_server_webhook_field_rel",
+    2
+   ],
+   [
+    "ir_act_url",
+    15
+   ],
+   [
+    "ir_act_window",
+    26
+   ],
+   [
+    "ir_act_window_group_rel",
+    2
+   ],
+   [
+    "ir_act_window_view",
+    10
+   ],
+   [
+    "ir_asset",
+    12
+   ],
+   [
+    "ir_attachment",
+    21
+   ],
+   [
+    "ir_cron",
+    16
+   ],
+   [
+    "ir_cron_progress",
+    10
+   ],
+   [
+    "ir_cron_trigger",
+    7
+   ],
+   [
+    "ir_default",
+    10
+   ],
+   [
+    "ir_demo",
+    5
+   ],
+   [
+    "ir_demo_failure",
+    8
+   ],
+   [
+    "ir_demo_failure_wizard",
+    5
+   ],
+   [
+    "ir_embedded_actions",
+    16
+   ],
+   [
+    "ir_embedded_actions_res_groups_rel",
+    2
+   ],
+   [
+    "ir_exports",
+    7
+   ],
+   [
+    "ir_exports_line",
+    8
+   ],
+   [
+    "ir_exports_res_lang_rel",
+    2
+   ],
+   [
+    "ir_filters",
+    15
+   ],
+   [
+    "ir_filters_res_users_rel",
+    2
+   ],
+   [
+    "ir_logging",
+    13
+   ],
+   [
+    "ir_model",
+    17
+   ],
+   [
+    "ir_model_constraint",
+    11
+   ],
+   [
+    "ir_model_data",
+    10
+   ],
+   [
+    "ir_model_fields",
+    45
+   ],
+   [
+    "ir_model_fields_group_rel",
+    2
+   ],
+   [
+    "ir_model_fields_selection",
+    9
+   ],
+   [
+    "ir_model_inherit",
+    4
+   ],
+   [
+    "ir_model_relation",
+    8
+   ],
+   [
+    "ir_model_spreadsheet_dashboard_rel",
+    2
+   ],
+   [
+    "ir_module_category",
+    11
+   ],
+   [
+    "ir_module_module",
+    33
+   ],
+   [
+    "ir_module_module_dependency",
+    4
+   ],
+   [
+    "ir_module_module_exclusion",
+    7
+   ],
+   [
+    "ir_profile",
+    13
+   ],
+   [
+    "ir_profile_query",
+    6
+   ],
+   [
+    "ir_sequence",
+    16
+   ],
+   [
+    "ir_sequence_date_range",
+    9
+   ],
+   [
+    "ir_ui_menu",
+    12
+   ],
+   [
+    "ir_ui_menu_group_rel",
+    2
+   ],
+   [
+    "ir_ui_view",
+    20
+   ],
+   [
+    "ir_ui_view_custom",
+    8
+   ],
+   [
+    "ir_ui_view_group_rel",
+    2
+   ],
+   [
+    "l10n_us_res_county",
+    7
+   ],
+   [
+    "lot_label_layout",
+    8
+   ],
+   [
+    "lot_label_layout_stock_lot_rel",
+    2
+   ],
+   [
+    "lot_label_layout_stock_move_line_rel",
+    2
+   ],
+   [
+    "mail_activity",
+    24
+   ],
+   [
+    "mail_activity_plan",
+    10
+   ],
+   [
+    "mail_activity_plan_mail_activity_schedule_rel",
+    2
+   ],
+   [
+    "mail_activity_plan_template",
+    16
+   ],
+   [
+    "mail_activity_rel",
+    2
+   ],
+   [
+    "mail_activity_schedule",
+    20
+   ],
+   [
+    "mail_activity_schedule_line",
+    10
+   ],
+   [
+    "mail_activity_type",
+    21
+   ],
+   [
+    "mail_activity_type_mail_template_rel",
+    2
+   ],
+   [
+    "mail_alias",
+    17
+   ],
+   [
+    "mail_alias_domain",
+    10
+   ],
+   [
+    "mail_blacklist",
+    7
+   ],
+   [
+    "mail_blacklist_remove",
+    7
+   ],
+   [
+    "mail_call_artifact",
+    10
+   ],
+   [
+    "mail_canned_response",
+    9
+   ],
+   [
+    "mail_canned_response_res_groups_rel",
+    2
+   ],
+   [
+    "mail_compose_message",
+    39
+   ],
+   [
+    "mail_compose_message_ir_attachments_rel",
+    2
+   ],
+   [
+    "mail_compose_message_res_partner_cc_rel",
+    2
+   ],
+   [
+    "mail_compose_message_res_partner_rel",
+    2
+   ],
+   [
+    "mail_followers",
+    8
+   ],
+   [
+    "mail_followers_edit",
+    10
+   ],
+   [
+    "mail_followers_edit_res_partner_rel",
+    2
+   ],
+   [
+    "mail_followers_mail_message_subtype_rel",
+    2
+   ],
+   [
+    "mail_gateway_allowed",
+    7
+   ],
+   [
+    "mail_guest",
+    10
+   ],
+   [
+    "mail_ice_server",
+    9
+   ],
+   [
+    "mail_link_preview",
+    13
+   ],
+   [
+    "mail_mail",
+    18
+   ],
+   [
+    "mail_mail_res_partner_cc_rel",
+    2
+   ],
+   [
+    "mail_mail_res_partner_rel",
+    2
+   ],
+   [
+    "mail_message",
+    30
+   ],
+   [
+    "mail_message_link_preview",
+    9
+   ],
+   [
+    "mail_message_reaction",
+    5
+   ],
+   [
+    "mail_message_res_partner_bookmarked_rel",
+    2
+   ],
+   [
+    "mail_message_res_partner_cc_rel",
+    2
+   ],
+   [
+    "mail_message_res_partner_rel",
+    2
+   ],
+   [
+    "mail_message_schedule",
+    8
+   ],
+   [
+    "mail_message_subtype",
+    15
+   ],
+   [
+    "mail_message_translation",
+    9
+   ],
+   [
+    "mail_notification",
+    14
+   ],
+   [
+    "mail_poll",
+    10
+   ],
+   [
+    "mail_poll_option",
+    8
+   ],
+   [
+    "mail_poll_vote",
+    8
+   ],
+   [
+    "mail_presence",
+    6
+   ],
+   [
+    "mail_push",
+    7
+   ],
+   [
+    "mail_push_device",
+    9
+   ],
+   [
+    "mail_scheduled_message",
+    16
+   ],
+   [
+    "mail_scheduled_message_res_partner_cc_rel",
+    2
+   ],
+   [
+    "mail_scheduled_message_res_partner_rel",
+    2
+   ],
+   [
+    "mail_template",
+    29
+   ],
+   [
+    "mail_template_ir_actions_report_rel",
+    2
+   ],
+   [
+    "mail_template_mail_template_reset_rel",
+    2
+   ],
+   [
+    "mail_template_preview",
+    8
+   ],
+   [
+    "mail_template_reset",
+    5
+   ],
+   [
+    "message_attachment_rel",
+    2
+   ],
+   [
+    "module_country",
+    2
+   ],
+   [
+    "onboarding_onboarding",
+    10
+   ],
+   [
+    "onboarding_onboarding_onboarding_onboarding_step_rel",
+    2
+   ],
+   [
+    "onboarding_onboarding_step",
+    15
+   ],
+   [
+    "onboarding_progress",
+    9
+   ],
+   [
+    "onboarding_progress_onboarding_progress_step_rel",
+    2
+   ],
+   [
+    "onboarding_progress_step",
+    8
+   ],
+   [
+    "orm_signaling_assets",
+    2
+   ],
+   [
+    "orm_signaling_default",
+    2
+   ],
+   [
+    "orm_signaling_groups",
+    2
+   ],
+   [
+    "orm_signaling_registry",
+    2
+   ],
+   [
+    "orm_signaling_routing",
+    2
+   ],
+   [
+    "orm_signaling_stable",
+    2
+   ],
+   [
+    "orm_signaling_templates",
+    2
+   ],
+   [
+    "payment_capture_wizard",
+    7
+   ],
+   [
+    "payment_capture_wizard_payment_transaction_rel",
+    2
+   ],
+   [
+    "payment_country_rel",
+    2
+   ],
+   [
+    "payment_currency_rel",
+    2
+   ],
+   [
+    "payment_data",
+    9
+   ],
+   [
+    "payment_link_wizard",
+    16
+   ],
+   [
+    "payment_method",
+    16
+   ],
+   [
+    "payment_method_res_country_rel",
+    2
+   ],
+   [
+    "payment_method_res_currency_rel",
+    2
+   ],
+   [
+    "payment_provider",
+    28
+   ],
+   [
+    "payment_provider_product_pricelist_rel",
+    2
+   ],
+   [
+    "payment_refund_wizard",
+    7
+   ],
+   [
+    "payment_token",
+    12
+   ],
+   [
+    "payment_transaction",
+    33
+   ],
+   [
+    "phone_blacklist",
+    7
+   ],
+   [
+    "phone_blacklist_remove",
+    7
+   ],
+   [
+    "picking_label_type",
+    6
+   ],
+   [
+    "picking_label_type_stock_picking_rel",
+    2
+   ],
+   [
+    "picking_type_favorite_user_rel",
+    2
+   ],
+   [
+    "portal_entry",
+    13
+   ],
+   [
+    "portal_share",
+    8
+   ],
+   [
+    "portal_share_res_partner_rel",
+    2
+   ],
+   [
+    "portal_wizard",
+    6
+   ],
+   [
+    "portal_wizard_res_partner_rel",
+    2
+   ],
+   [
+    "portal_wizard_user",
+    8
+   ],
+   [
+    "privacy_log",
+    12
+   ],
+   [
+    "privacy_lookup_wizard",
+    9
+   ],
+   [
+    "privacy_lookup_wizard_line",
+    14
+   ],
+   [
+    "product_attribute",
+    10
+   ],
+   [
+    "product_attribute_custom_value",
+    9
+   ],
+   [
+    "product_attribute_product_template_rel",
+    2
+   ],
+   [
+    "product_attribute_value",
+    13
+   ],
+   [
+    "product_attribute_value_product_template_attribute_line_rel",
+    2
+   ],
+   [
+    "product_base_unit",
+    6
+   ],
+   [
+    "product_category",
+    23
+   ],
+   [
+    "product_category_stock_picking_type_rel",
+    2
+   ],
+   [
+    "product_combo",
+    8
+   ],
+   [
+    "product_combo_item",
+    9
+   ],
+   [
+    "product_combo_product_template_rel",
+    2
+   ],
+   [
+    "product_document",
+    9
+   ],
+   [
+    "product_document_sale_pdf_form_field_rel",
+    2
+   ],
+   [
+    "product_label_layout",
+    15
+   ],
+   [
+    "product_label_layout_product_product_rel",
+    2
+   ],
+   [
+    "product_label_layout_product_template_rel",
+    2
+   ],
+   [
+    "product_label_layout_product_uom_rel",
+    2
+   ],
+   [
+    "product_label_layout_stock_move_rel",
+    2
+   ],
+   [
+    "product_optional_rel",
+    2
+   ],
+   [
+    "product_pricelist",
+    10
+   ],
+   [
+    "product_pricelist_item",
+    25
+   ],
+   [
+    "product_product",
+    20
+   ],
+   [
+    "product_product_uom_uom_rel",
+    2
+   ],
+   [
+    "product_removal",
+    7
+   ],
+   [
+    "product_replenish",
+    16
+   ],
+   [
+    "product_supplierinfo",
+    20
+   ],
+   [
+    "product_supplierinfo_stock_replenishment_info_rel",
+    2
+   ],
+   [
+    "product_supplier_taxes_rel",
+    2
+   ],
+   [
+    "product_tag",
+    9
+   ],
+   [
+    "product_tag_product_product_rel",
+    2
+   ],
+   [
+    "product_tag_product_template_rel",
+    2
+   ],
+   [
+    "product_taxes_rel",
+    2
+   ],
+   [
+    "product_template",
+    49
+   ],
+   [
+    "product_template_attribute_excluded_value_ids_rel",
+    2
+   ],
+   [
+    "product_template_attribute_line",
+    10
+   ],
+   [
+    "product_template_attribute_value",
+    14
+   ],
+   [
+    "product_template_attribute_value_purchase_order_line_rel",
+    2
+   ],
+   [
+    "product_template_attribute_value_sale_order_line_rel",
+    2
+   ],
+   [
+    "product_template_attribute_value_sale_order_template_line_rel",
+    2
+   ],
+   [
+    "product_template_uom_uom_rel",
+    2
+   ],
+   [
+    "product_uom",
+    9
+   ],
+   [
+    "product_value",
+    19
+   ],
+   [
+    "product_variant_combination",
+    2
+   ],
+   [
+    "properties_base_definition",
+    7
+   ],
+   [
+    "purchase_order",
+    40
+   ],
+   [
+    "purchase_order_line",
+    38
+   ],
+   [
+    "purchase_order_line_accrual_move_rel",
+    2
+   ],
+   [
+    "purchase_order_stock_picking_rel",
+    2
+   ],
+   [
+    "quotation_document",
+    10
+   ],
+   [
+    "quotation_document_sale_order_rel",
+    2
+   ],
+   [
+    "quotation_document_sale_pdf_form_field_rel",
+    2
+   ],
+   [
+    "rel_modules_langexport",
+    2
+   ],
+   [
+    "report_layout",
+    10
+   ],
+   [
+    "report_paperformat",
+    20
+   ],
+   [
+    "res_city",
+    10
+   ],
+   [
+    "res_company",
+    125
+   ],
+   [
+    "res_company_spreadsheet_dashboard_rel",
+    2
+   ],
+   [
+    "res_company_users_rel",
+    2
+   ],
+   [
+    "res_config",
+    5
+   ],
+   [
+    "res_country",
+    16
+   ],
+   [
+    "res_country_group",
+    7
+   ],
+   [
+    "res_country_group_pricelist_rel",
+    2
+   ],
+   [
+    "res_country_group_res_country_state_rel",
+    2
+   ],
+   [
+    "res_country_res_country_group_rel",
+    2
+   ],
+   [
+    "res_country_state",
+    8
+   ],
+   [
+    "res_currency",
+    15
+   ],
+   [
+    "res_currency_rate",
+    9
+   ],
+   [
+    "res_device_log",
+    14
+   ],
+   [
+    "reset_view_arch_wizard",
+    8
+   ],
+   [
+    "res_groups",
+    11
+   ],
+   [
+    "res_groups_implied_rel",
+    2
+   ],
+   [
+    "res_groups_privilege",
+    10
+   ],
+   [
+    "res_groups_report_rel",
+    2
+   ],
+   [
+    "res_groups_spreadsheet_dashboard_rel",
+    2
+   ],
+   [
+    "res_groups_users_rel",
+    2
+   ],
+   [
+    "res_lang",
+    17
+   ],
+   [
+    "res_lang_install_rel",
+    2
+   ],
+   [
+    "resource_calendar",
+    15
+   ],
+   [
+    "resource_calendar_attendance",
+    21
+   ],
+   [
+    "resource_calendar_leaves",
+    12
+   ],
+   [
+    "resource_resource",
+    14
+   ],
+   [
+    "res_partner",
+    86
+   ],
+   [
+    "res_partner_bank",
+    27
+   ],
+   [
+    "res_partner_category",
+    10
+   ],
+   [
+    "res_partner_industry",
+    8
+   ],
+   [
+    "res_partner_res_partner_category_rel",
+    2
+   ],
+   [
+    "res_partner_stock_lot_rel",
+    2
+   ],
+   [
+    "res_role",
+    7
+   ],
+   [
+    "res_role_res_users_rel",
+    2
+   ],
+   [
+    "res_users",
+    23
+   ],
+   [
+    "res_users_apikeys_description",
+    9
+   ],
+   [
+    "res_users_deletion",
+    8
+   ],
+   [
+    "res_users_identitycheck",
+    7
+   ],
+   [
+    "res_users_log",
+    5
+   ],
+   [
+    "res_users_settings",
+    7
+   ],
+   [
+    "res_users_settings_embedded_action",
+    12
+   ],
+   [
+    "res_users_settings_volumes",
+    9
+   ],
+   [
+    "res_users_spreadsheet_dashboard_favorite_filters_rel",
+    2
+   ],
+   [
+    "res_users_spreadsheet_dashboard_rel",
+    2
+   ],
+   [
+    "res_users_web_tour_tour_rel",
+    2
+   ],
+   [
+    "return_reason",
+    7
+   ],
+   [
+    "sale_advance_payment_inv",
+    12
+   ],
+   [
+    "sale_advance_payment_inv_sale_order_rel",
+    2
+   ],
+   [
+    "sale_mass_cancel_orders",
+    5
+   ],
+   [
+    "sale_order",
+    56
+   ],
+   [
+    "sale_order_discount",
+    9
+   ],
+   [
+    "sale_order_line",
+    51
+   ],
+   [
+    "sale_order_line_accrual_move_rel",
+    2
+   ],
+   [
+    "sale_order_line_invoice_rel",
+    2
+   ],
+   [
+    "sale_order_line_product_document_rel",
+    2
+   ],
+   [
+    "sale_order_line_stock_route_rel",
+    2
+   ],
+   [
+    "sale_order_mass_cancel_wizard_rel",
+    2
+   ],
+   [
+    "sale_order_tag_rel",
+    2
+   ],
+   [
+    "sale_order_template",
+    18
+   ],
+   [
+    "sale_order_template_line",
+    21
+   ],
+   [
+    "sale_order_transaction_rel",
+    2
+   ],
+   [
+    "sale_pdf_form_field",
+    8
+   ],
+   [
+    "scheduled_message_attachment_rel",
+    2
+   ],
+   [
+    "server_action_history_wizard",
+    7
+   ],
+   [
+    "sms_account_code",
+    7
+   ],
+   [
+    "sms_account_phone",
+    7
+   ],
+   [
+    "sms_account_sender",
+    7
+   ],
+   [
+    "sms_composer",
+    21
+   ],
+   [
+    "sms_sms",
+    14
+   ],
+   [
+    "sms_template",
+    12
+   ],
+   [
+    "sms_template_preview",
+    8
+   ],
+   [
+    "sms_template_reset",
+    5
+   ],
+   [
+    "sms_template_sms_template_reset_rel",
+    2
+   ],
+   [
+    "sms_tracker",
+    7
+   ],
+   [
+    "spreadsheet_dashboard",
+    10
+   ],
+   [
+    "spreadsheet_dashboard_allowed_users_rel",
+    2
+   ],
+   [
+    "spreadsheet_dashboard_favorite_filters",
+    10
+   ],
+   [
+    "spreadsheet_dashboard_group",
+    7
+   ],
+   [
+    "spreadsheet_dashboard_share",
+    8
+   ],
+   [
+    "stock_add_to_wave",
+    8
+   ],
+   [
+    "stock_add_to_wave_stock_move_line_rel",
+    2
+   ],
+   [
+    "stock_add_to_wave_stock_picking_rel",
+    2
+   ],
+   [
+    "stock_backorder_confirmation",
+    6
+   ],
+   [
+    "stock_backorder_confirmation_line",
+    8
+   ],
+   [
+    "stock_conflict_quant_rel",
+    2
+   ],
+   [
+    "stock_inventory_adjustment_name",
+    8
+   ],
+   [
+    "stock_inventory_adjustment_name_stock_quant_rel",
+    2
+   ],
+   [
+    "stock_inventory_conflict",
+    5
+   ],
+   [
+    "stock_inventory_conflict_stock_quant_rel",
+    2
+   ],
+   [
+    "stock_inventory_warning",
+    5
+   ],
+   [
+    "stock_inventory_warning_stock_quant_rel",
+    2
+   ],
+   [
+    "stock_location",
+    21
+   ],
+   [
+    "stock_location_label_layout",
+    5
+   ],
+   [
+    "stock_location_stock_picking_type_rel",
+    2
+   ],
+   [
+    "stock_lot",
+    13
+   ],
+   [
+    "stock_move",
+    54
+   ],
+   [
+    "stock_move_created_purchase_line_rel",
+    2
+   ],
+   [
+    "stock_move_line",
+    24
+   ],
+   [
+    "stock_move_line_consume_rel",
+    2
+   ],
+   [
+    "stock_move_line_stock_package_destination_rel",
+    2
+   ],
+   [
+    "stock_move_line_stock_put_in_pack_rel",
+    2
+   ],
+   [
+    "stock_move_move_rel",
+    2
+   ],
+   [
+    "stock_move_stock_scrap_reason_tag_rel",
+    2
+   ],
+   [
+    "stock_orderpoint_snooze",
+    7
+   ],
+   [
+    "stock_orderpoint_snooze_stock_warehouse_orderpoint_rel",
+    2
+   ],
+   [
+    "stock_orderpoint_suggest",
+    7
+   ],
+   [
+    "stock_orderpoint_suggest_stock_warehouse_orderpoint_rel",
+    2
+   ],
+   [
+    "stock_package",
+    15
+   ],
+   [
+    "stock_package_destination",
+    6
+   ],
+   [
+    "stock_package_history",
+    15
+   ],
+   [
+    "stock_package_history_stock_picking_rel",
+    2
+   ],
+   [
+    "stock_package_label_layout",
+    5
+   ],
+   [
+    "stock_package_stock_put_in_pack_rel",
+    2
+   ],
+   [
+    "stock_package_type",
+    16
+   ],
+   [
+    "stock_package_type_stock_putaway_rule_rel",
+    2
+   ],
+   [
+    "stock_package_type_stock_route_rel",
+    2
+   ],
+   [
+    "stock_picking",
+    33
+   ],
+   [
+    "stock_picking_backorder_rel",
+    2
+   ],
+   [
+    "stock_picking_batch",
+    15
+   ],
+   [
+    "stock_picking_sms_rel",
+    2
+   ],
+   [
+    "stock_picking_stock_zero_demand_confirmation_rel",
+    2
+   ],
+   [
+    "stock_picking_to_batch",
+    10
+   ],
+   [
+    "stock_picking_type",
+    55
+   ],
+   [
+    "stock_picking_type_label_layout",
+    5
+   ],
+   [
+    "stock_putaway_rule",
+    14
+   ],
+   [
+    "stock_put_in_pack",
+    9
+   ],
+   [
+    "stock_quant",
+    20
+   ],
+   [
+    "stock_quant_relocate",
+    8
+   ],
+   [
+    "stock_quant_stock_quant_relocate_rel",
+    2
+   ],
+   [
+    "stock_quant_stock_request_count_rel",
+    2
+   ],
+   [
+    "stock_reference",
+    6
+   ],
+   [
+    "stock_reference_move_rel",
+    2
+   ],
+   [
+    "stock_reference_purchase_rel",
+    2
+   ],
+   [
+    "stock_reference_sale_rel",
+    2
+   ],
+   [
+    "stock_replenishment_info",
+    8
+   ],
+   [
+    "stock_replenishment_option",
+    8
+   ],
+   [
+    "stock_request_count",
+    7
+   ],
+   [
+    "stock_route",
+    16
+   ],
+   [
+    "stock_route_categ",
+    2
+   ],
+   [
+    "stock_route_move",
+    2
+   ],
+   [
+    "stock_route_product",
+    2
+   ],
+   [
+    "stock_route_stock_rules_report_rel",
+    2
+   ],
+   [
+    "stock_route_warehouse",
+    2
+   ],
+   [
+    "stock_rule",
+    24
+   ],
+   [
+    "stock_rules_report",
+    8
+   ],
+   [
+    "stock_rules_report_stock_warehouse_rel",
+    2
+   ],
+   [
+    "stock_scrap_reason_tag",
+    8
+   ],
+   [
+    "stock_storage_category",
+    9
+   ],
+   [
+    "stock_storage_category_capacity",
+    9
+   ],
+   [
+    "stock_traceability_report",
+    5
+   ],
+   [
+    "stock_warehouse",
+    31
+   ],
+   [
+    "stock_warehouse_orderpoint",
+    24
+   ],
+   [
+    "stock_warn_insufficient_qty_scrap",
+    10
+   ],
+   [
+    "stock_wh_resupply_table",
+    2
+   ],
+   [
+    "stock_zero_demand_confirmation",
+    5
+   ],
+   [
+    "team_favorite_user_rel",
+    2
+   ],
+   [
+    "template_attribute_value_stock_move_rel",
+    2
+   ],
+   [
+    "uom_uom",
+    14
+   ],
+   [
+    "update_product_attribute_value",
+    7
+   ],
+   [
+    "utm_campaign",
+    12
+   ],
+   [
+    "utm_medium",
+    7
+   ],
+   [
+    "utm_source",
+    6
+   ],
+   [
+    "utm_stage",
+    7
+   ],
+   [
+    "utm_tag",
+    7
+   ],
+   [
+    "utm_tag_rel",
+    2
+   ],
+   [
+    "validate_account_move",
+    9
+   ],
+   [
+    "website",
+    11
+   ],
+   [
+    "web_tour_tour",
+    11
+   ],
+   [
+    "web_tour_tour_step",
+    11
+   ],
+   [
+    "wizard_ir_model_menu_create",
+    7
+   ]
+  ],
+  "haystack": [
+   {
+    "id": "q01",
+    "question": "How many confirmed sales orders are there?",
+    "gold_tables": [
+     "sale_order"
+    ],
+    "domain": "sales"
+   },
+   {
+    "id": "q04",
+    "question": "What are the top 5 products by revenue (untaxed) in confirmed sales orders?",
+    "gold_tables": [
+     "sale_order_line",
+     "sale_order",
+     "product_product",
+     "product_template"
+    ],
+    "domain": "sales"
+   },
+   {
+    "id": "q05",
+    "question": "How many sales orders does each salesperson have?",
+    "gold_tables": [
+     "sale_order",
+     "res_users",
+     "res_partner"
+    ],
+    "domain": "sales"
+   },
+   {
+    "id": "q10",
+    "question": "What is the total of confirmed sales per customer country?",
+    "gold_tables": [
+     "sale_order",
+     "res_partner",
+     "res_country"
+    ],
+    "domain": "sales"
+   },
+   {
+    "id": "q71",
+    "question": "How much stock do we hold in each warehouse?",
+    "gold_tables": [
+     "stock_quant",
+     "stock_location",
+     "stock_warehouse"
+    ],
+    "domain": "stock"
+   },
+   {
+    "id": "q74",
+    "question": "Which products have fewer than 20 units on hand (counting only products with some stock)?",
+    "gold_tables": [
+     "stock_quant",
+     "stock_location",
+     "product_product",
+     "product_template"
+    ],
+    "domain": "stock"
+   },
+   {
+    "id": "q84",
+    "question": "What is the total debit per account type in posted journal items?",
+    "gold_tables": [
+     "account_move_line",
+     "account_move",
+     "account_account"
+    ],
+    "domain": "accounting"
+   }
+  ],
+  "gold_counts": {
+   "sale_order": 22,
+   "res_partner": 25,
+   "sale_order_line": 9,
+   "product_product": 21,
+   "product_template": 24,
+   "res_users": 2,
+   "crm_team": 1,
+   "res_country": 3,
+   "purchase_order": 17,
+   "purchase_order_line": 7,
+   "stock_quant": 6,
+   "stock_location": 8,
+   "stock_picking": 7,
+   "stock_picking_type": 6,
+   "stock_warehouse": 2,
+   "stock_move": 3,
+   "account_move": 20,
+   "account_journal": 2,
+   "product_category": 3,
+   "res_partner_res_partner_category_rel": 1,
+   "res_partner_category": 1,
+   "stock_lot": 1,
+   "account_move_line": 3,
+   "account_account": 2
+  },
+  "trace": {
+   "id": "q04",
+   "question": "What are the top 5 products by revenue (untaxed) in confirmed sales orders?",
+   "gold_tables": [
+    "sale_order_line",
+    "sale_order",
+    "product_product",
+    "product_template"
+   ],
+   "sql": "SELECT pt.name ->> 'en_US' AS product, SUM(l.price_subtotal) AS revenue FROM sale_order_line AS l JOIN sale_order AS o ON o.id = l.order_id JOIN product_product AS pp ON pp.id = l.product_id JOIN product_template AS pt ON pt.id = pp.product_tmpl_id WHERE o.state = 'sale' GROUP BY 1 ORDER BY revenue DESC LIMIT 5",
+   "correct": true,
+   "context_tables": 8,
+   "context_tokens": 2991,
+   "cost_inr": 0.065064,
+   "latency_ms": 3676,
+   "recall": {
+    "5": 1.0,
+    "10": 1.0,
+    "20": 1.0,
+    "all": 1.0
+   }
+  }
+ },
+ "bench": {
+  "stats": {
+   "spider": {
+    "tables": 180,
+    "databases": 40,
+    "max_tables_per_db": 15,
+    "queries": 2147,
+    "avg_gold_tables": 1.57
+   },
+   "bird": {
+    "tables": 75,
+    "databases": 11,
+    "max_tables_per_db": 13,
+    "queries": 1534,
+    "avg_gold_tables": 1.93
+   },
+   "livesqlbench_large_table": {
+    "tables": 971,
+    "databases": 18,
+    "max_tables_per_db": 63,
+    "queries": 332,
+    "avg_gold_tables": 2.71
+   },
+   "beaver": {
+    "tables": 463,
+    "databases": 6,
+    "max_tables_per_db": 175,
+    "queries": 209,
+    "avg_gold_tables": 4.44
+   }
+  },
+  "bare": {
+   "spider": {
+    "bm25": 0.9023831703151685,
+    "dense": 0.9989132122341251,
+    "hybrid": 0.9996894892097501,
+    "hybrid+bge": 1.0,
+    "hybrid+llm": 0.975
+   },
+   "bird": {
+    "bm25": 0.834419817470665,
+    "dense": 0.9997827031725337,
+    "hybrid": 1.0,
+    "hybrid+bge": 1.0,
+    "hybrid+llm": 0.9666666666666666
+   },
+   "livesqlbench_large_table": {
+    "bm25": 0.5788116752725186,
+    "dense": 0.689203241537579,
+    "hybrid": 0.6926384107860011,
+    "hybrid+bge": 0.7224999999999999,
+    "hybrid+llm": 0.69375
+   },
+   "beaver": {
+    "bm25": 0.5196438064859118,
+    "dense": 0.42320591423462234,
+    "hybrid": 0.5000778461304778,
+    "hybrid+bge": 0.6422023809523809,
+    "hybrid+llm": 0.5473214285714285
+   }
+  },
+  "cards": {
+   "livesqlbench_large_table": {
+    "bm25": 0.6539658634538152,
+    "dense": 0.7537614744693057,
+    "hybrid": 0.7661216293746413,
+    "hybrid+bge": 0.8133333333333332,
+    "hybrid+llm": 0.8225
+   },
+   "beaver": {
+    "bm25": 0.6061562307973791,
+    "dense": 0.6037619876136623,
+    "hybrid": 0.6876478386047764,
+    "hybrid+bge": 0.6912499999999999,
+    "hybrid+llm": 0.6711309523809523
+   }
+  },
+  "system": {
+   "livesqlbench_large_table": {
+    "sample": 40,
+    "cards": {
+     "kept": 3.1,
+     "recall": {
+      "hybrid": [
+       0.7796,
+       0.9054,
+       0.9367,
+       0.9812
+      ],
+      "hybrid+bge": [
+       0.8133,
+       0.9387,
+       0.9604,
+       0.9812
+      ],
+      "hybrid+llm": [
+       0.9075,
+       0.9429,
+       0.9512,
+       0.9812
+      ]
+     },
+     "joins": {
+      "hybrid": 0.8179,
+      "hybrid+bge": 0.8575,
+      "hybrid+llm": 0.9075
+     },
+     "joins_control": {
+      "hybrid": 0.7858,
+      "hybrid+bge": 0.8133,
+      "hybrid+llm": 0.9075
+     },
+     "joins_added": {
+      "hybrid": 0.525,
+      "hybrid+bge": 0.775,
+      "hybrid+llm": 0.375
+     }
+    },
+    "cards+docs": {
+     "kept": 2.975,
+     "recall": {
+      "hybrid": [
+       0.785,
+       0.895,
+       0.9408,
+       0.9833
+      ],
+      "hybrid+bge": [
+       0.8183,
+       0.9479,
+       0.9833,
+       0.9833
+      ],
+      "hybrid+llm": [
+       0.8929,
+       0.9479,
+       0.9708,
+       0.9833
+      ]
+     },
+     "joins": {
+      "hybrid": 0.845,
+      "hybrid+bge": 0.8554,
+      "hybrid+llm": 0.9054
+     },
+     "joins_control": {
+      "hybrid": 0.8037,
+      "hybrid+bge": 0.8183,
+      "hybrid+llm": 0.8929
+     },
+     "joins_added": {
+      "hybrid": 0.55,
+      "hybrid+bge": 0.825,
+      "hybrid+llm": 0.475
+     }
+    }
+   },
+   "beaver": {
+    "sample": 40,
+    "cards": {
+     "kept": 4.15,
+     "recall": {
+      "hybrid": [
+       0.6633,
+       0.8609,
+       0.9209,
+       0.9379
+      ],
+      "hybrid+bge": [
+       0.7192,
+       0.8739,
+       0.9343,
+       0.9379
+      ],
+      "hybrid+llm": [
+       0.8143,
+       0.8772,
+       0.9322,
+       0.9379
+      ]
+     },
+     "joins": {
+      "hybrid": 0.6633,
+      "hybrid+bge": 0.7192,
+      "hybrid+llm": 0.8143
+     },
+     "joins_control": {
+      "hybrid": 0.6633,
+      "hybrid+bge": 0.7192,
+      "hybrid+llm": 0.8143
+     },
+     "joins_added": {
+      "hybrid": 0.0,
+      "hybrid+bge": 0.0,
+      "hybrid+llm": 0.0
+     }
+    }
+   }
+  },
+  "beaver_breadth": [
+   {
+    "gold_tables": "1-2",
+    "questions": 21,
+    "recall10": 0.95
+   },
+   {
+    "gold_tables": "3-4",
+    "questions": 123,
+    "recall10": 0.73
+   },
+   {
+    "gold_tables": "5-6",
+    "questions": 39,
+    "recall10": 0.61
+   },
+   {
+    "gold_tables": "7+",
+    "questions": 26,
+    "recall10": 0.38
+   }
+  ]
+ },
+ "cost": {
+  "prices": {
+   "eur": {
+    "inr_per_unit": 100.751,
+    "as_of": "2026-12-07"
+   },
+   "roles": {
+    "generate_sql": "deepseekv4.1-flash-1017",
+    "generate_sql_escalation": "glm5.3",
+    "describe_schema": "glm5.3-flash",
+    "summarize": "glm5.3-flash",
+    "rerank_llm": "glm5.3-flash"
+   },
+   "per_million_inr": {
+    "glm5.3": {
+     "input": 126.0,
+     "cached_input": 20.0,
+     "output": 390.0
+    },
+    "glm5.3-flash": {
+     "input": 13.5,
+     "cached_input": 2.5,
+     "output": 45.0
+    },
+    "deepseekv4.1-flash-1017": {
+     "input": 14.0,
+     "cached_input": 0.25,
+     "output": 55.0
+    }
+   }
+  },
+  "app_steps": [
+   {
+    "step": "generate_sql",
+    "calls": 44,
+    "prompt_tokens": 3796,
+    "completion_tokens": 75,
+    "cached_tokens": 1632,
+    "inr": 0.03481,
+    "p50_ms": 675,
+    "p95_ms": 1461
+   },
+   {
+    "step": "rerank_llm",
+    "calls": 30,
+    "prompt_tokens": 1740,
+    "completion_tokens": 31,
+    "cached_tokens": 0,
+    "inr": 0.02486,
+    "p50_ms": 830,
+    "p95_ms": 1282
+   },
+   {
+    "step": "summarize",
+    "calls": 29,
+    "prompt_tokens": 392,
+    "completion_tokens": 116,
+    "cached_tokens": 0,
+    "inr": 0.01053,
+    "p50_ms": 666,
+    "p95_ms": 1214
+   }
+  ],
+  "app_questions": [
+   {
+    "status": "answered",
+    "n": 29,
+    "inr": 0.06766,
+    "p50_ms": 4519,
+    "p95_ms": 11777
+   },
+   {
+    "status": "refused",
+    "n": 11,
+    "inr": 0.05643,
+    "p50_ms": 2370,
+    "p95_ms": 16788
+   }
+  ],
+  "odoo_index_inr": 3.39,
+  "odoo_index_calls": 132,
+  "usage_taken_at": "2026-12-08T23:53:03.545438+00:00",
+  "beaver_prompt": {
+   "top10:tables": 10.0,
+   "top10:recall": 0.6876,
+   "top10:columns:prompt_tokens": 1256.8947,
+   "top10:columns:inr": 0.0217,
+   "top10:columns+rows:prompt_tokens": 3559.9761,
+   "top10:columns+rows:inr": 0.054,
+   "top20:tables": 20.0,
+   "top20:recall": 0.8331,
+   "top20:columns:prompt_tokens": 1967.0239,
+   "top20:columns:inr": 0.0317,
+   "top20:columns+rows:prompt_tokens": 5698.9809,
+   "top20:columns+rows:inr": 0.0839,
+   "top30:tables": 29.7129,
+   "top30:recall": 0.9057,
+   "top30:columns:prompt_tokens": 2561.1531,
+   "top30:columns:inr": 0.04,
+   "top30:columns+rows:prompt_tokens": 7684.3589,
+   "top30:columns+rows:inr": 0.1117,
+   "top40:tables": 39.2632,
+   "top40:recall": 0.9423,
+   "top40:columns:prompt_tokens": 3109.5263,
+   "top40:columns:inr": 0.0477,
+   "top40:columns+rows:prompt_tokens": 9277.7799,
+   "top40:columns+rows:inr": 0.134,
+   "all:tables": 105.8373,
+   "all:recall": 1.0,
+   "all:columns:prompt_tokens": 5903.5742,
+   "all:columns:inr": 0.0868,
+   "all:columns+rows:prompt_tokens": 16487.4833,
+   "all:columns+rows:inr": 0.2349
+  },
+  "beaver_sql_output_tokens": 75,
+  "beaver_rerank": {
+   "inr": 0.0289,
+   "p50_s": 1.7,
+   "p95_s": 3.2,
+   "prompt_tokens": 1860
+  },
+  "beaver_bge_s": 65,
+  "beaver_index_inr": 3.5,
+  "free": 0
+ },
+ "bird": {}
+}

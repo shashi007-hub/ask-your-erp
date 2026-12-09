@@ -1,0 +1,49 @@
+<ui-card heading="Recent calls">
+  <div cardAction class="flex gap-2">
+    <label class="sr-only" for="filter-model">Filter by model</label>
+    <select
+      id="filter-model"
+      class="h-8 rounded-[var(--radius)] border border-border bg-surface px-2 text-xs"
+      [ngModel]="filters().model"
+      (ngModelChange)="setFilter('model', $event)"
+    >
+      <option value="">All models</option>
+      @for (m of models(); track m) {
+        <option [value]="m">{{ m }}</option>
+      }
+    </select>
+    <label class="sr-only" for="filter-step">Filter by step</label>
+    <select
+      id="filter-step"
+      class="h-8 rounded-[var(--radius)] border border-border bg-surface px-2 text-xs"
+      [ngModel]="filters().step"
+      (ngModelChange)="setFilter('step', $event)"
+    >
+      <option value="">All steps</option>
+      @for (s of steps(); track s) {
+        <option [value]="s">{{ s }}</option>
+      }
+    </select>
+  </div>
+
+  <ui-data-table
+    [columns]="columns"
+    [rows]="calls()"
+    caption="Recent LLM calls"
+    emptyText="No LLM calls yet."
+    data-testid="recent-calls"
+  />
+
+  <div class="mt-3 flex items-center justify-between">
+    <p class="text-xs text-muted">
+      @if (anyEstimated()) {
+        ≈ = token counts were estimated because the provider did not report them.
+      }
+    </p>
+    @if (hasMore()) {
+      <button uiButton variant="secondary" size="sm" type="button" (click)="loadMore.emit()">
+        Load more
+      </button>
+    }
+  </div>
+</ui-card>

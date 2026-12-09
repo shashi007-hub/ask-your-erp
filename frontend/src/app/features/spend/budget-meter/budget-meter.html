@@ -1,0 +1,62 @@
+<ui-card heading="Monthly budget">
+  @if (!editing()) {
+    <button cardAction uiButton variant="ghost" size="sm" type="button" (click)="startEdit()">
+      <svg lucidePencil class="size-3.5"></svg> Edit
+    </button>
+  }
+
+  <div class="flex items-baseline justify-between gap-4">
+    <p class="text-2xl font-semibold tabular">
+      {{ used() }} <span class="text-base font-normal text-muted">of {{ limit() }}</span>
+    </p>
+    <p class="text-sm tabular text-muted" data-testid="budget-pct">{{ pct().toFixed(1) }} %</p>
+  </div>
+  <ui-meter class="mt-3" [value]="pct()" label="Budget used this month" />
+  <p class="mt-3 text-xs text-muted">
+    Projected month end at the current daily rate: <span class="tabular">{{ projected() }}</span>.
+    Hard stop is <strong>{{ budget()?.hard_stop ? 'on' : 'off' }}</strong> —
+    {{
+      budget()?.hard_stop
+        ? 'new LLM calls are blocked at 100 %.'
+        : 'spending past 100 % only warns.'
+    }}
+  </p>
+
+  @if (editing()) {
+    <form
+      class="mt-4 flex flex-wrap items-end gap-3 border-t border-border pt-4"
+      (ngSubmit)="submit()"
+    >
+      <label class="flex flex-col gap-1.5 text-sm">
+        <span class="font-medium">Monthly budget (₹)</span>
+        <input
+          uiInput
+          class="!w-36"
+          name="amount"
+          type="number"
+          min="0"
+          step="1"
+          required
+          [ngModel]="draftAmount()"
+          (ngModelChange)="draftAmount.set($event)"
+        />
+      </label>
+      <label class="flex h-10 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="hardStop"
+          class="size-4 accent-[var(--accent)]"
+          [ngModel]="draftHardStop()"
+          (ngModelChange)="draftHardStop.set($event)"
+        />
+        Hard stop at 100 %
+      </label>
+      <div class="ml-auto flex gap-2">
+        <button uiButton variant="secondary" size="sm" type="button" (click)="editing.set(false)">
+          Cancel
+        </button>
+        <button uiButton size="sm" type="submit">Save</button>
+      </div>
+    </form>
+  }
+</ui-card>

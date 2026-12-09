@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cost — Ask Your ERP</title>
+<meta name="description" content="What 100 questions cost: where the money goes, why a small prompt is enough, and how many tables the model should see.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="module" src="assets/cost.js"></script>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html">Ask Your <span>ERP</span></a>
+  <ul>
+    <li><a class="link" href="index.html">Story</a></li>
+    <li><a class="link" href="benchmarks.html">Benchmarks</a></li>
+    <li><a class="link" href="cost.html">Cost</a></li>
+    <li><a class="link" href="method.html">Method</a></li>
+    <li><a class="link" href="rag-eval.html">RAG metrics</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero wrap">
+  <div class="kicker">Cost</div>
+  <h1>What do 100 questions cost?</h1>
+  <p class="lede">Every call to a language model is metered and priced the moment it happens. These are measured numbers from the running app,
+  shown per 100 questions. Switch ₹ / € in the top bar.</p>
+  <div class="stats">
+    <div class="stat"><b data-v="cost.app_questions.0.inr" data-f="money100"></b><span>for 100 answered questions</span></div>
+    <div class="stat"><b data-v="cost.app_questions.0.p50_ms" data-f="sec"></b><span>typical wait per question</span></div>
+    <div class="stat"><b data-v="cost.odoo_index_inr" data-f="money"></b><span>one-time setup: describing all 522 tables</span></div>
+    <div class="stat"><b data-v="cost.free" data-f="money"></b><span>search and embeddings: they run locally</span></div>
+  </div>
+</header>
+
+<section id="where"><div class="wrap">
+  <div class="kicker">01 · Where the money goes</div>
+  <h2>Three model calls per question</h2>
+  <p>Searching the schema is free. A question then makes three small model calls. Cost of each, per 100 questions:</p>
+  <div id="step-chart"></div>
+  <div class="grid3" style="margin-top:8px">
+    <div class="card"><h3>Pick the tables</h3><p>A model reads 40 table descriptions and keeps the few the question needs.</p></div>
+    <div class="card"><h3>Write the SQL</h3><p>The biggest prompt, but its fixed instructions are cached by the provider, so ~40% of it is billed at a fraction of the price.</p></div>
+    <div class="card"><h3>Explain the answer</h3><p>A one-paragraph summary of the rows. Skipped when the system refuses, so a refusal costs less.</p></div>
+  </div>
+  <details style="margin-top:20px"><summary>Models, prices and token counts</summary>
+    <div class="scroll"><table class="data" id="price-table">
+      <thead><tr><th>Step</th><th>Model</th><th class="n">Input / 1M tokens</th><th class="n">Cached input</th><th class="n">Output / 1M tokens</th></tr></thead><tbody></tbody>
+    </table></div>
+    <div class="scroll"><table class="data" id="step-table">
+      <thead><tr><th>Step</th><th class="n">Calls measured</th><th class="n">Prompt tokens</th><th class="n">of which cached</th><th class="n">Output tokens</th><th class="n">Typical time</th></tr></thead><tbody></tbody>
+    </table></div>
+    <p class="note">Averages over every real app call (snapshot <span data-v="cost.usage_taken_at" data-f="date"></span>). € uses the ECB rate of
+    <span data-v="cost.prices.eur.as_of"></span>: 1 € = ₹<span data-v="cost.prices.eur.inr_per_unit"></span>.</p>
+  </details>
+</div></section>
+
+<section id="small"><div class="wrap">
+  <div class="kicker">02 · Small prompt, better answers</div>
+  <h2>Whole schema vs selected tables: prompt size and accuracy</h2>
+  <p>On 27 questions the system never saw while it was built:</p>
+  <div class="grid2">
+    <div class="card"><h3>Whole schema in the prompt</h3>
+      <p><b data-v="own_erp.test.full_schema.context_tokens" data-f="int"></b> tokens per question</p>
+      <p><b data-v="own_erp.test.full_schema.ex" data-f="pct1"></b> correct</p></div>
+    <div class="card" style="border-color:var(--ours)"><h3>Only the tables that matter (the app)</h3>
+      <p><b data-v="own_erp.test.full_llmrerank.context_tokens" data-f="int"></b> tokens per question, about 1/11</p>
+      <p><b data-v="own_erp.test.full_llmrerank.ex" data-f="pct1"></b> correct</p></div>
+  </div>
+  <p>Fewer tables means fewer wrong tables to pick from. The saving pays for the extra step that picks them.</p>
+</div></section>
+
+<section id="calc"><div class="wrap">
+  <div class="kicker">03 · Try it</div>
+  <h2>Cost and recall when the SQL writer sees 10, 20, 30, 40 or all tables (BEAVER)</h2>
+  <p>Priced on BEAVER, a real enterprise warehouse (463 tables, up to 175 in one database). More tables means the right ones are more likely
+  to be in the prompt, and a bigger bill. The optional picker step costs a little more but puts the best tables first.</p>
+  <div class="controls">
+    <label class="field">Tables shown <span class="seg" id="c-k"><button value="top10" aria-pressed="true">10</button><button value="top20">20</button><button value="top30">30</button><button value="top40">40</button><button value="all">all</button></span></label>
+    <label class="field">Picker step <span class="seg" id="c-rr"><button value="none" aria-pressed="true">off</button><button value="llm">on</button></span></label>
+  </div>
+  <div class="stats" style="margin-top:8px; grid-template-columns: repeat(3, 1fr)">
+    <div class="stat"><b id="o-recall"></b><span>of the needed tables are in the prompt</span></div>
+    <div class="stat"><b id="o-cost"></b><span>per 100 questions</span></div>
+    <div class="stat"><b id="o-tokens"></b><span>tokens per prompt</span></div>
+  </div>
+  <h3>All options, per 100 questions</h3>
+  <div class="legend" id="calc-legend"></div>
+  <div id="calc-chart"></div>
+  <p class="note">“Found” is measured on all 209 questions without the picker, on a 40-question sample with it.</p>
+</div></section>
+
+<section id="short"><div class="wrap">
+  <div class="kicker">04 · Summary</div>
+  <h2>Summary</h2>
+  <ul>
+    <li><b>A question costs well under one rupee.</b> 100 answered questions cost <span data-v="cost.app_questions.0.inr" data-f="money100"></span>.</li>
+    <li><b>Narrow tables are cheap; show more of them.</b> On BEAVER, showing 30 tables without the picker finds more and costs less than 10 tables with it.</li>
+    <li><b>Wide tables are expensive; pick them.</b> On Odoo the whole schema is 42,195 tokens, so picking the few that matter is cheaper and gives better answers.</li>
+  </ul>
+  <details><summary>Fine print</summary>
+    <ul>
+      <li>Setup is paid once and again only for tables that change: <span data-v="cost.odoo_index_calls"></span> calls for Odoo's 522 tables; about <span data-v="cost.beaver_index_inr" data-f="money"></span> for BEAVER's 463 (estimated from a shared run).</li>
+      <li>A failed query is retried; the second retry uses a larger model at 7–9× the price per token. Rare, and not in the averages.</li>
+      <li>A local reranker (bge) is free per call but took ~<span data-v="cost.beaver_bge_s"></span> s of CPU per BEAVER question; a GPU path exists but was not used here.</li>
+      <li>The calculator uses uncached prices and the app's average answer length (<span data-v="cost.beaver_sql_output_tokens"></span> tokens).</li>
+    </ul>
+  </details>
+</div></section>
+
+<footer><div class="wrap">Numbers from <code>eval/results/app-usage.json</code>, <code>schema-cost__beaver.json</code> and the own-ERP result files. Write-up: <code>eval/results/beaver-cost.md</code>.</div></footer>
+</body>
+</html>

@@ -1,0 +1,19 @@
+body{margin:0;background:#f9f9f9;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;color:#191919}
+main{max-width:820px;margin:0 auto;padding:24px}
+section{background:#fff;border-radius:8px;box-shadow:0 0 0 1px rgba(11,11,11,.1);padding:16px 20px;margin:0 0 20px}
+h1{font-size:20px} h2{font-size:15px;margin:0 0 4px} .note{color:#666;margin:0 0 10px;font-size:12px}
+svg{width:100%;height:auto} .grid{stroke:#e7e7e7;stroke-width:1} .axis{stroke:#c2c2c2;stroke-width:1}
+.tick{fill:#666;font-size:11px;text-anchor:middle;font-variant-numeric:tabular-nums}
+.label{fill:#191919;font-size:12px;text-anchor:end} .value{fill:#191919;font-size:11px}
+.na{fill:#666;font-size:11px;font-style:italic} .s0,.k0{fill:#257de0;background:#257de0}
+.s1,.k1{fill:#f47230;background:#f47230} path:hover{opacity:.8}
+.s2,.k2{fill:#00b894;background:#00b894} .s3,.k3{fill:#f2a600;background:#f2a600}
+.legend{display:flex;gap:16px;color:#666;font-size:12px;margin:0 0 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+details{margin-top:8px;font-size:12px;color:#666} table{border-collapse:collapse;margin-top:6px}
+td,th{padding:3px 10px;text-align:right;font-variant-numeric:tabular-nums} td:first-child{text-align:left}
+@media (prefers-color-scheme:dark){body{background:#0b0b0b;color:#efefef}
+section{background:#191919;box-shadow:0 0 0 1px rgba(255,255,255,.1)} .note,.tick,.legend,.na,details{color:#9c9c9c;fill:#9c9c9c}
+.grid{stroke:#303030} .axis{stroke:#474747} .label,.value{fill:#efefef}
+.s0,.k0{fill:#338ced;background:#338ced} .s1,.k1{fill:#e76624;background:#e76624}
+.s2,.k2{fill:#00a888;background:#00a888} .s3,.k3{fill:#d28e05;background:#d28e05}}

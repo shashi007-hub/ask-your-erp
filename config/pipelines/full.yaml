@@ -1,0 +1,13 @@
+# Ablation row 9: row 8 + execution-guided self-correction (2 retries, escalation model from
+# config/models.yaml on retry) and the fan-out check that turns double counting into a retry.
+retrieval: hybrid
+reranker: bge
+candidates: 40
+top_k: 15
+max_retries: 2
+restrict_tables: true
+join_expansion: true
+join_terminals: 5
+rules: 3
+examples: 2
+fanout_check: true

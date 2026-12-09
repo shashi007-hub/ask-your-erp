@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Your ERP — finding the right tables among 522</title>
+<meta name="description" content="Text-to-SQL over an Odoo ERP: why retrieval and business meaning, not SQL syntax, decide accuracy, and how each phase was measured.">
+<link rel="stylesheet" href="assets/style.css">
+<script type="module" src="assets/story.js"></script>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="index.html">Ask Your <span>ERP</span></a>
+  <ul>
+    <li><a class="link" href="index.html">Story</a></li>
+    <li><a class="link" href="benchmarks.html">Benchmarks</a></li>
+    <li><a class="link" href="cost.html">Cost</a></li>
+    <li><a class="link" href="method.html">Method</a></li>
+    <li><a class="link" href="rag-eval.html">RAG metrics</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero wrap">
+  <div class="kicker">Text-to-SQL over a real ERP</div>
+  <h1>Ask a question in English. Get an answer from 522 tables.</h1>
+  <p class="lede">A business user asks “top 5 products by revenue?” and gets the answer, the SQL that produced it,
+  and the tables it used. The hard part is not writing SQL. It is <b>finding the 3–5 tables that matter</b>
+  and <b>knowing what the business means by its words</b>, cheaply and provably.</p>
+  <div class="stats">
+    <div class="stat"><b data-v="own_erp.test.full_llmrerank.ex" data-f="pct1"></b><span>correct answers on 27 unseen questions</span></div>
+    <div class="stat"><b data-v="own_erp.test.full_schema.ex" data-f="pct1"></b><span>if you send the whole schema instead</span></div>
+    <div class="stat"><b><span data-v="own_erp.test.full_llmrerank.context_tokens" data-f="int"></span></b><span>prompt tokens, vs <span data-v="own_erp.test.full_schema.context_tokens" data-f="int"></span> for the whole schema</span></div>
+    <div class="stat"><b data-v="cost.app_questions.0.inr" data-f="money100"></b><span>per 100 questions in the app (p50 <span data-v="cost.app_questions.0.p50_ms" data-f="sec"></span> each)</span></div>
+  </div>
+</header>
+
+<section id="problem"><div class="wrap">
+  <div class="kicker">01 · The core problem</div>
+  <h2>The problem: each question needs a few of Odoo's 522 tables, and the question does not name them</h2>
+  <p>Odoo, an open-source ERP, stores one company in <b data-v="own_erp.tables"></b> PostgreSQL tables. Each square
+  below is one table. Pick a question and see which tables its correct SQL actually uses.</p>
+  <div class="controls"><div class="seg" id="hay-q"></div></div>
+  <p id="hay-text" class="note"></p>
+  <div id="haystack"></div>
+  <div class="grid3" style="margin-top:28px">
+    <div class="card"><h3>1. The full schema is large</h3><p>The whole schema is <b><span data-v="own_erp.dev.full_schema.context_tokens" data-f="int"></span> tokens</b>.
+      It fits a large context window, but every question pays for it, and the model has to pick 4 tables out of 522 on its own.</p></div>
+    <div class="card"><h3>2. Table names do not match business words</h3><p>Customers live in <code>res_partner</code>, together with vendors and contacts.
+      Product names are JSON on <code>product_template</code>, but order lines point to <code>product_product</code>.
+      Nothing in “top customers” matches those words.</p></div>
+    <div class="card"><h3>3. Business rules are not in the schema</h3><p>“Revenue” means confirmed orders (<code>state = 'sale'</code>), not quotations.
+      “Not received” means <code>state NOT IN ('done','cancel')</code>. The schema says none of this.</p></div>
+  </div>
+</div></section>
+
+<section id="schema"><div class="wrap">
+  <div class="kicker">02 · The database</div>
+  <h2>The core Odoo tables, and how a query has to join them</h2>
+  <p><b>What.</b> 16 of the 522 tables, the ones the evaluation questions use most (<span id="schema-coverage"></span>).
+  Each arrow is a foreign key, e.g. <code>sale_order_line.order_id</code> → <code>sale_order</code>.</p>
+  <p><b>Why.</b> Answers need joins, and the path is not in the question: a product's name is two joins from the order line.</p>
+  <p><b>How.</b> Pick a question to see its tables and joins; click a table to see what went wrong with it.</p>
+  <div class="controls"><div class="seg" id="schema-q"></div></div>
+  <div id="schema-svg"></div>
+  <div class="card detail" id="schema-detail" style="margin-top:16px"></div>
+</div></section>
+
+<section id="pipeline"><div class="wrap">
+  <div class="kicker">03 · The system</div>
+  <h2>How the system answers a question</h2>
+  <p>Offline, every table gets a <b>schema card</b>: its name, an LLM-written description and its key columns, indexed for
+  keyword and vector search. Online, a question goes through the steps below. Click a step.</p>
+  <div id="pipeline-svg"></div>
+  <div class="card detail" id="pipeline-detail" style="margin-top:16px"><h3>Click a step</h3></div>
+  <h3 id="joins">The join graph</h3>
+  <p><b>What.</b> A graph of all foreign keys. After the reranker picks tables, it adds the join conditions between them and any missing bridge table (e.g. an order line).</p>
+  <p><b>Why.</b> Bridge tables are rarely named in the question, so search ranks them low.</p>
+  <p><b>Result on Odoo.</b> It added join conditions but found no missing table (complete set stayed at <span data-v="own_erp.dev.joins.complete_set" data-f="pct1"></span>):
+  Odoo's many incidental links forced strict path limits. On LiveSQLBench-large it adds 3–5 recall points (<a href="benchmarks.html#joins">details</a>).</p>
+</div></section>
+
+<section id="progress"><div class="wrap">
+  <div class="kicker">04 · How it got there</div>
+  <h2>How accuracy went from 14% to 85%, phase by phase</h2>
+  <p>Every phase added one idea and was scored on the same 58 answerable dev questions (3 runs each), with a guard
+  that rejects SQL using any table the model was not shown. The bars show answer accuracy (execution match).</p>
+  <div class="phases">
+    <ul class="phase-list" role="tablist" id="phase-list">
+      <li><button role="tab" data-p="0"><small>PHASE 0</small>Baselines</button></li>
+      <li><button role="tab" data-p="1"><small>PHASE 1</small>Table descriptions + search</button></li>
+      <li><button role="tab" data-p="2"><small>PHASE 2</small>Reranking</button></li>
+      <li><button role="tab" data-p="3"><small>PHASE 3</small>Rules + examples</button></li>
+      <li><button role="tab" data-p="4"><small>PHASE 4</small>Prompt fix + unseen test</button></li>
+    </ul>
+    <div>
+      <div class="phase-body" data-phase="0">
+        <h3>Phase 0 · Baselines: the whole schema, and search over table names</h3>
+        <p><b>Whole schema:</b> all 522 tables in every prompt. <b>Names only:</b> vector search over bare table names, top tables in the prompt.</p>
+        <div class="tags"><span class="chip">whole schema <span data-v="own_erp.dev.full_schema.ex" data-f="pct1"></span></span><span class="chip signal">names only <span data-v="own_erp.dev.dense_names.ex" data-f="pct1"></span></span></div>
+        <p>Names-only first scored <b data-v="own_erp.unguarded_dense_names_ex" data-f="pct1"></b>. Reading the SQL showed why: the model
+        used Odoo tables it knew from pre-training but had never been shown. After adding the guard (only shown tables may appear in the SQL)
+        it fell to <b data-v="own_erp.dev.dense_names.ex" data-f="pct1"></b>. That is the honest retrieval number, and the guard stayed on for every later row.</p>
+        <div class="eval-box"><b>How it was measured</b>Execution accuracy on 58 answerable dev questions, 3 runs; correct refusal on 12 unanswerable ones; prompt tokens; ₹ per question. The result rows are compared with the gold SQL's (extra columns allowed, row order only when the question asks for it).</div>
+      </div>
+      <div class="phase-body" data-phase="1" hidden>
+        <h3>Phase 1 · Table descriptions (schema cards) and hybrid search</h3>
+        <p>An LLM wrote a short description for each table from its columns and a few sample values (no questions seen). Search ran over these
+        <b>schema cards</b>, first by vector only, then <b>hybrid</b>: vector + BM25 keyword search merged with reciprocal rank fusion.</p>
+        <div class="tags"><span class="chip">cards <span data-v="own_erp.dev.dense_cards.ex" data-f="pct1"></span></span><span class="chip">hybrid <span data-v="own_erp.dev.hybrid.ex" data-f="pct1"></span></span><span class="chip">recall@5 <span data-v="own_erp.dev.hybrid.recall_5" data-f="pct1"></span></span></div>
+        <p>The biggest single retrieval gain: words like “customer” now match <code>res_partner</code> through its description. But half the needed tables
+        still miss the top 5, so half the answers are still wrong.</p>
+        <div class="eval-box"><b>How it was measured</b>Added retrieval metrics: <b>recall@5</b> (share of gold tables in the top 5) and <b>complete set</b> (every gold table in the prompt). Separates “search missed it” from “writer got it wrong”.</div>
+      </div>
+      <div class="phase-body" data-phase="2" hidden>
+        <h3>Phase 2 · Reranking the 40 search results</h3>
+        <p>Search returns 40 candidates; a reranker reorders them. First a local cross-encoder (bge-reranker), then an LLM reranker that reads the 40 card descriptions and picks what the question needs.</p>
+        <div class="tags"><span class="chip">bge <span data-v="own_erp.dev.hybrid_rerank.ex" data-f="pct1"></span></span><span class="chip">LLM reranker <span data-v="own_erp.dev.hybrid_llmrerank.ex" data-f="pct1"></span></span><span class="chip signal">recall@5 <span data-v="own_erp.dev.hybrid_llmrerank.recall_5" data-f="pct1"></span></span></div>
+        <p>The LLM reranker found the right tables with about a third of hybrid's prompt (recall@5 up from <span data-v="own_erp.dev.hybrid.recall_5" data-f="pct0"></span> to <span data-v="own_erp.dev.hybrid_llmrerank.recall_5" data-f="pct0"></span>).
+        bge took ~<span data-v="own_erp.dev.hybrid_rerank.p50_ms" data-f="sec"></span> per question on CPU, so the app uses the LLM.
+        <b>Accuracy stayed near 55%</b> even though the needed tables were now in the prompt: the model still did not know the business rules (which orders count as sales, which amount is “total”).</p>
+        <div class="eval-box"><b>How it was measured</b>Same dev split and guard. Latency p50/p95 added, because a reranker that is accurate but takes 18 s per question is not usable.</div>
+      </div>
+      <div class="phase-body" data-phase="3" hidden>
+        <h3>Phase 3 · Join paths, business rules and worked examples in the prompt</h3>
+        <p>Three kinds of context after the tables: <b>join paths</b> from the foreign-key graph, <b>business rules</b> from a small glossary (<span data-v="own_erp.rules"></span> entries,
+        e.g. “revenue = confirmed orders”), and <b>worked examples</b> (<span data-v="own_erp.examples"></span> verified question → SQL pairs), each retrieved like tables.</p>
+        <div class="tags"><span class="chip">+ joins <span data-v="own_erp.dev.joins.ex" data-f="pct1"></span></span><span class="chip">+ rules <span data-v="own_erp.dev.rules.ex" data-f="pct1"></span></span><span class="chip signal">+ examples <span data-v="own_erp.dev.examples.ex" data-f="pct1"></span></span><span class="chip">app <span data-v="own_erp.dev.full_llmrerank.ex" data-f="pct1"></span></span></div>
+        <p>Business rules and worked examples gave the largest gain of any phase: from <span data-v="own_erp.dev.joins.ex" data-f="pct1"></span> to <span data-v="own_erp.dev.examples.ex" data-f="pct1"></span>. Examples also pulled in tables search had missed (<code>res_partner</code>, <code>product_template</code>).
+        Join paths added join conditions but no missing tables on Odoo (<a href="#joins">why</a>). The app pipeline matched the whole schema with
+        <span data-v="own_erp.dev.full_llmrerank.context_tokens" data-f="int"></span> tokens instead of <span data-v="own_erp.dev.full_schema.context_tokens" data-f="int"></span>.</p>
+        <div class="eval-box"><b>How it was measured</b>Same dev split. Because the examples were written by the same person as the eval questions, this row was marked “optimistic until the unseen test split confirms it”.</div>
+      </div>
+      <div class="phase-body" data-phase="4" hidden>
+        <h3>Phase 4 · Fix the SQL writer, then test on unseen questions</h3>
+        <p>Every remaining wrong answer was read by hand. Most added filters nobody asked for (“only confirmed”). One prompt line changed:
+        <i>filter only what the question asks for; when the question states the condition, follow its wording.</i></p>
+        <div class="tags"><span class="chip">dev, prompt v2 <span data-v="own_erp.dev_v2.full_llmrerank.ex" data-f="pct1"></span></span><span class="chip signal">unseen test <span data-v="own_erp.test.full_llmrerank.ex" data-f="pct1"></span></span><span class="chip">whole schema, test <span data-v="own_erp.test.full_schema.ex" data-f="pct1"></span></span></div>
+        <p>On 27 questions never used while building, run once with the frozen config, the app scored <b data-v="own_erp.test.full_llmrerank.ex" data-f="pct1"></b>
+        against <span data-v="own_erp.test.full_schema.ex" data-f="pct1"></span> for the whole schema. With prompt v2 (chosen on dev only) a second look gave
+        <span data-v="own_erp.test_v2.full_llmrerank.ex" data-f="pct1"></span>: reported as an upper estimate, not the headline.</p>
+        <div class="eval-box"><b>How it was measured</b>Held-out split of 30 questions (27 answerable, 3 unanswerable), one run per config, frozen before the failure analysis. One question = 3.7 points, so “at least as good as the whole schema” is the claim, not a precise margin.</div>
+      </div>
+      <div id="phase-chart" style="margin-top:18px"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="verdict"><div class="wrap">
+  <div class="kicker">05 · Summary of the experiments</div>
+  <h2>Which components improved the results, and which did not</h2>
+  <div class="verdict">
+    <div class="card yes"><h3>Mattered</h3><ul>
+      <li><b>Schema cards.</b> Descriptions make cryptic tables findable: +26 points over bare names on Odoo, +19 recall points on BEAVER.</li>
+      <li><b>LLM reranker.</b> Best recall at a short cut-off, at ~1 s and ₹0.025 a question.</li>
+      <li><b>Business rules and worked examples.</b> The largest accuracy gain of all phases.</li>
+      <li><b>The shown-tables guard.</b> Without it, retrieval looked 38 points better than it was.</li>
+      <li><b>A frozen, held-out test split</b> and reading every failure by hand.</li>
+    </ul></div>
+    <div class="card no"><h3>Did not</h3><ul>
+      <li><b>bge cross-encoder.</b> No gain over the LLM reranker on Odoo, and ~65 s per question on CPU.</li>
+      <li><b>Confidence gate.</b> Retrieval scores could not separate answerable from unanswerable questions; the SQL writer already refuses correctly.</li>
+      <li><b>Join-graph expansion on Odoo.</b> +0 tables found; it helps on generic schemas (+3–5 recall points), not here.</li>
+      <li><b>Official column documentation.</b> No measurable change on LiveSQLBench.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="breaks"><div class="wrap">
+  <div class="kicker">06 · Remaining errors</div>
+  <h2>The 14 dev questions the app still answers wrong, grouped by cause</h2>
+  <p>Each wrong answer was compared by hand with the gold SQL and put into one of five groups. The last column answers a second question:
+  does the same question also fail when the model is given all 522 tables? If it does, choosing fewer tables did not cause the error;
+  the SQL writer did, or the question is ambiguous.</p>
+  <div class="scroll"><table class="data" id="fail-table">
+    <thead><tr><th>Cause</th><th class="n">Questions</th><th>Example question</th><th>What went wrong</th><th class="n">Also wrong with all 522 tables</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p>Result: 12 of the 14 are errors in writing the SQL from the right tables (extra filters, wrong amount column, wrong source table).
+  Only 2 are retrieval errors, where a needed table was not selected and the model refused to answer.</p>
+  <h3>Planned fixes</h3>
+  <ul>
+    <li><b>Top-up in the app:</b> fill the reranker's short list with the next search results up to 10 tables. This raised recall at 10 tables by 13 points
+    on LiveSQLBench-large and 15 on BEAVER (<a href="benchmarks.html#topup">Benchmarks</a>) and targets the 2 retrieval errors.</li>
+    <li><b>Column notes in the SQL prompt:</b> say which amount is the total and that <code>balance</code> nets to zero per entry.</li>
+    <li><b>Glossary wording:</b> when the question states a condition, it overrides the glossary default.</li>
+  </ul>
+</div></section>
+
+<section id="trace"><div class="wrap">
+  <div class="kicker">07 · One question, end to end</div>
+  <h2 data-v="own_erp.trace.question"></h2>
+  <div class="grid2">
+    <div>
+      <p>Tables the correct SQL needs: <span id="trace-tables"></span></p>
+      <p>The app sent <b data-v="own_erp.trace.context_tables"></b> tables (<span data-v="own_erp.trace.context_tokens" data-f="int"></span> prompt tokens) and got all needed ones.
+      Answer correct, <span data-v="own_erp.trace.cost_inr" data-f="money"></span>, <span data-v="own_erp.trace.latency_ms" data-f="sec"></span>.</p>
+      <p class="note">Four tables, two traps: revenue means confirmed orders, and the product name is JSON on the template, two joins away from the order line.</p>
+    </div>
+    <pre class="sql" id="trace-sql"></pre>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Every number on this site is read from the result files in <code>eval/results/</code> by <code>make site</code>.
+Odoo 20 demo company · Sarvam-hosted models · <a href="method.html">How it was evaluated</a>.</div></footer>
+</body>
+</html>

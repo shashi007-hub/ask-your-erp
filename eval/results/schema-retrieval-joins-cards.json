@@ -1,0 +1,28 @@
+{
+ "cards": true,
+ "terminals": 5,
+ "results": {
+  "livesqlbench_large_table": {
+   "hybrid": {
+    "recall@10": 0.7661216293746413,
+    "app:recall_joins": 0.7661216293746413,
+    "app:recall_same_size": 0.7661216293746413,
+    "app:tables_added": 0.006024096385542169,
+    "generic:recall_joins": 0.812966150315548,
+    "generic:recall_same_size": 0.7771407056798624,
+    "generic:tables_added": 0.5993975903614458,
+    "queries": 332
+   },
+   "hybrid+llm": {
+    "recall@10": 0.7995833333333333,
+    "app:recall_joins": 0.7995833333333333,
+    "app:recall_same_size": 0.7995833333333333,
+    "app:tables_added": -7.05,
+    "generic:recall_joins": 0.8358333333333332,
+    "generic:recall_same_size": 0.7995833333333333,
+    "generic:tables_added": -6.825,
+    "queries": 40
+   }
+  }
+ }
+}

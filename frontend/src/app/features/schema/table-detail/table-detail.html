@@ -1,0 +1,81 @@
+<ui-drawer [open]="!!name()" [heading]="name() ?? ''" (closed)="closed.emit()">
+  <p drawerSubtitle class="truncate text-sm text-muted">
+    {{ detail()?.label ?? '' }}
+    @if (detail(); as d) {
+      · {{ rows(d.row_count_estimate) }}
+    }
+  </p>
+
+  @if (error()) {
+    <p role="alert" class="text-sm text-danger">{{ error() }}</p>
+  } @else if (detail(); as d) {
+    @if (why()) {
+      <p
+        class="mb-3 inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent"
+      >
+        {{ why() }}
+      </p>
+    }
+    <p class="text-sm leading-relaxed">{{ d.description || 'No description yet.' }}</p>
+
+    <h3 class="mt-6 text-xs font-medium uppercase tracking-wider text-muted">
+      Columns · {{ d.columns.length }}
+    </h3>
+    <ul class="mt-2 divide-y divide-border rounded-[var(--radius)] border border-border">
+      @for (c of d.columns; track c.name) {
+        <li class="px-3 py-2 text-sm">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="font-mono text-[13px]">{{ c.name }}</span>
+            <span class="shrink-0 text-xs text-muted">{{ c.type }}</span>
+          </div>
+          @if (c.description || c.references) {
+            <p class="text-xs text-muted">
+              {{ c.description }}
+              @if (c.references) {
+                →
+                <button
+                  type="button"
+                  class="font-mono text-accent hover:underline"
+                  (click)="navigate.emit(c.references)"
+                >
+                  {{ c.references }}
+                </button>
+              }
+            </p>
+          }
+          @if (c.values.length) {
+            <p class="mt-1 flex flex-wrap gap-1">
+              @for (v of c.values; track v) {
+                <code class="rounded bg-surface-2 px-1.5 py-0.5 text-[11px]">{{ v }}</code>
+              }
+            </p>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (d.related.length) {
+      <h3 class="mt-6 text-xs font-medium uppercase tracking-wider text-muted">Related tables</h3>
+      <ul class="mt-2 flex flex-wrap gap-2">
+        @for (r of d.related; track r.table + r.via) {
+          <li>
+            <button
+              type="button"
+              class="rounded-md border border-border px-2 py-1 font-mono text-[11px] hover:border-accent"
+              [title]="r.via"
+              (click)="navigate.emit(r.table)"
+            >
+              {{ r.table }} <span class="text-muted">{{ r.via }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <div class="flex flex-col gap-3">
+      <ui-skeleton class="h-5 w-3/4" />
+      <ui-skeleton class="h-5 w-1/2" />
+      <ui-skeleton class="h-40 w-full" />
+    </div>
+  }
+</ui-drawer>

@@ -1,0 +1,71 @@
+{
+ "created_at": "20261208T103114Z",
+ "rerank_sample": 40,
+ "cards": true,
+ "results": {
+  "beaver": {
+   "bm25": {
+    "recall@10": 0.6061562307973791,
+    "ndcg@10": 0.5105397909898884,
+    "queries": 209,
+    "ms_per_query": 0.3
+   },
+   "dense": {
+    "recall@10": 0.6037619876136623,
+    "ndcg@10": 0.5263812541998308,
+    "queries": 209,
+    "ms_per_query": 319.1
+   },
+   "hybrid": {
+    "recall@10": 0.6876478386047764,
+    "ndcg@10": 0.5867634795357503,
+    "queries": 209,
+    "ms_per_query": 271.4
+   },
+   "hybrid+bge": {
+    "recall@10": 0.6912499999999999,
+    "ndcg@10": 0.5848545896948956,
+    "queries": 40,
+    "ms_per_query": 11390.5
+   },
+   "hybrid+llm": {
+    "recall@10": 0.6711309523809523,
+    "ndcg@10": 0.6897006839597529,
+    "queries": 40,
+    "ms_per_query": 1321.6
+   }
+  },
+  "livesqlbench_large_table": {
+   "bm25": {
+    "recall@10": 0.6539658634538152,
+    "ndcg@10": 0.5433720172881162,
+    "queries": 332,
+    "ms_per_query": 1.0
+   },
+   "dense": {
+    "recall@10": 0.7537614744693057,
+    "ndcg@10": 0.6171706995696532,
+    "queries": 332,
+    "ms_per_query": 1119.4
+   },
+   "hybrid": {
+    "recall@10": 0.7661216293746413,
+    "ndcg@10": 0.6481252132202334,
+    "queries": 332,
+    "ms_per_query": 328.2
+   },
+   "hybrid+bge": {
+    "recall@10": 0.8133333333333332,
+    "ndcg@10": 0.6656272753930654,
+    "queries": 40,
+    "ms_per_query": 9652.0
+   },
+   "hybrid+llm": {
+    "recall@10": 0.8225,
+    "ndcg@10": 0.8178701908452932,
+    "queries": 40,
+    "ms_per_query": 1255.8
+   }
+  }
+ }
+}

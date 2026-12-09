@@ -1,0 +1,82 @@
+<div class="relative" (mouseleave)="hovered.set(null)">
+  <svg
+    [attr.width]="width()"
+    [attr.height]="height + 24"
+    class="block w-full overflow-visible"
+    role="img"
+    [attr.aria-label]="label()"
+  >
+    <defs>
+      <linearGradient id="bar-fill" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.95" />
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.45" />
+      </linearGradient>
+    </defs>
+
+    @for (tick of layout().ticks; track $index) {
+      <line
+        [attr.x1]="axisWidth"
+        [attr.x2]="width()"
+        [attr.y1]="tick.y + 0.5"
+        [attr.y2]="tick.y + 0.5"
+        class="stroke-border"
+        [attr.stroke-dasharray]="$first ? null : '3 4'"
+      />
+      <text
+        [attr.x]="axisWidth - 8"
+        [attr.y]="tick.y"
+        dy="0.32em"
+        text-anchor="end"
+        class="fill-muted font-mono text-[10px] tabular"
+      >
+        {{ format()(tick.value) }}
+      </text>
+    }
+
+    <g [attr.transform]="'translate(' + axisWidth + ',0)'">
+      @for (bar of layout().bars; track bar.label) {
+        <rect
+          [attr.x]="bar.x - 1"
+          y="0"
+          [attr.width]="bar.width + 2"
+          [attr.height]="height"
+          class="fill-transparent"
+          (mouseenter)="hovered.set(bar)"
+        />
+        <rect
+          [attr.x]="bar.x"
+          [attr.y]="bar.y"
+          [attr.width]="bar.width"
+          [attr.height]="bar.height"
+          rx="3"
+          fill="url(#bar-fill)"
+          class="pointer-events-none transition-opacity"
+          [class.opacity-40]="hovered() && hovered() !== bar"
+        >
+          <title>{{ bar.label }}: {{ bar.hint }}</title>
+        </rect>
+      }
+      @for (bar of xLabels(); track bar.label) {
+        <text
+          [attr.x]="bar.x + bar.width / 2"
+          [attr.y]="height + 16"
+          [attr.text-anchor]="$first ? 'start' : $last ? 'end' : 'middle'"
+          class="fill-muted text-[11px] tabular"
+        >
+          {{ bar.label }}
+        </text>
+      }
+    </g>
+  </svg>
+
+  @if (hovered(); as bar) {
+    <div
+      class="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-lg"
+      [style.left.px]="tooltipLeft(bar)"
+      role="status"
+    >
+      <p class="font-medium">{{ bar.label }}</p>
+      <p class="mt-0.5 text-muted tabular">{{ bar.hint }}</p>
+    </div>
+  }
+</div>

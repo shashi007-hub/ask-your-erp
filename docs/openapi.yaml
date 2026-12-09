@@ -1,0 +1,589 @@
+openapi: 3.1.0
+info:
+  title: Ask Your ERP API
+  version: 0.1.0
+  description: Contract between the Angular app and the FastAPI backend. Source of truth for the generated client.
+servers:
+  - url: /api
+security:
+  - sessionCookie: []
+tags:
+  - name: auth
+  - name: questions
+  - name: schema
+  - name: usage
+  - name: admin
+  - name: health
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Logged in; sets session and csrf_token cookies
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      parameters: [ { $ref: '#/components/parameters/Csrf' } ]
+      responses:
+        '204': { description: Logged out }
+  /auth/me:
+    get:
+      tags: [auth]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+  /questions:
+    post:
+      tags: [questions]
+      parameters: [ { $ref: '#/components/parameters/Csrf' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AskRequest' }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuestionCreated' }
+        '402': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [questions]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: History page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuestionPage' }
+  /questions/{id}:
+    get:
+      tags: [questions]
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: Full question record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuestionDetail' }
+        '404': { $ref: '#/components/responses/Error' }
+  /questions/{id}/events:
+    get:
+      tags: [questions]
+      description: Server-Sent Events. Event types and payloads are the PipelineEvent schemas.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/PipelineEvent' }
+  /questions/{id}/rerun:
+    post:
+      tags: [questions]
+      parameters: [ { $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/Csrf' } ]
+      responses:
+        '202':
+          description: New question created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuestionCreated' }
+  /questions/{id}/feedback:
+    post:
+      tags: [questions]
+      parameters: [ { $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/Csrf' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Feedback' }
+      responses:
+        '204': { description: Stored }
+  /questions/{id}/result.csv:
+    get:
+      tags: [questions]
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: CSV export
+          content:
+            text/csv:
+              schema: { type: string }
+  /schema/tables:
+    get:
+      tags: [schema]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: module, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Tables
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TablePage' }
+  /schema/tables/{name}:
+    get:
+      tags: [schema]
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Table detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TableDetail' }
+  /schema/status:
+    get:
+      tags: [schema]
+      responses:
+        '200':
+          description: Index status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexStatus' }
+  /admin/index/rebuild:
+    post:
+      tags: [admin]
+      parameters: [ { $ref: '#/components/parameters/Csrf' } ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                describe_missing: { type: boolean, default: true }
+      responses:
+        '202':
+          description: Job started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [job_id]
+                properties: { job_id: { type: string, format: uuid } }
+  /admin/jobs/{id}:
+    get:
+      tags: [admin]
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: Job status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+  /usage/summary:
+    get:
+      tags: [usage]
+      parameters: [ { $ref: '#/components/parameters/From' }, { $ref: '#/components/parameters/To' } ]
+      responses:
+        '200':
+          description: Totals and budget
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsageSummary' }
+  /usage/daily:
+    get:
+      tags: [usage]
+      parameters: [ { $ref: '#/components/parameters/From' }, { $ref: '#/components/parameters/To' } ]
+      responses:
+        '200':
+          description: Spend per day
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [days]
+                properties:
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, total_inr, calls]
+                      properties:
+                        date: { type: string, format: date }
+                        total_inr: { type: number }
+                        calls: { type: integer }
+  /usage/by-model:
+    get:
+      tags: [usage]
+      parameters: [ { $ref: '#/components/parameters/From' }, { $ref: '#/components/parameters/To' } ]
+      responses:
+        '200':
+          description: Spend per model
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [model, calls, prompt_tokens, completion_tokens, total_inr]
+                      properties:
+                        model: { type: string }
+                        calls: { type: integer }
+                        prompt_tokens: { type: integer }
+                        completion_tokens: { type: integer }
+                        total_inr: { type: number }
+  /usage/by-step:
+    get:
+      tags: [usage]
+      parameters: [ { $ref: '#/components/parameters/From' }, { $ref: '#/components/parameters/To' } ]
+      responses:
+        '200':
+          description: Spend per pipeline step
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [step, calls, total_inr, avg_latency_ms]
+                      properties:
+                        step: { type: string }
+                        calls: { type: integer }
+                        total_inr: { type: number }
+                        avg_latency_ms: { type: integer }
+  /usage/calls:
+    get:
+      tags: [usage]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, maximum: 100, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: model, in: query, schema: { type: string } }
+        - { name: step, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Recent LLM calls
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/LlmCall' } }
+                  next_cursor: { type: [string, 'null'] }
+  /usage/currencies:
+    get:
+      tags: [usage]
+      summary: Display-only conversion rates for the UI currency switch (from config/pricing.yaml)
+      responses:
+        '200':
+          description: Base currency and rates; stored costs and the budget stay in INR
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Currencies' }
+        '401': { $ref: '#/components/responses/Error' }
+  /usage/budget:
+    get:
+      tags: [usage]
+      responses:
+        '200':
+          description: Budget
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Budget' }
+    put:
+      tags: [usage]
+      parameters: [ { $ref: '#/components/parameters/Csrf' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Budget' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Budget' }
+  /health:
+    get:
+      tags: [health]
+      security: []
+      responses:
+        '200':
+          description: Health
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+components:
+  securitySchemes:
+    sessionCookie: { type: apiKey, in: cookie, name: session }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Csrf: { name: X-CSRF-Token, in: header, required: true, schema: { type: string } }
+    From: { name: from, in: query, schema: { type: string, format: date } }
+    To: { name: to, in: query, schema: { type: string, format: date } }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            request_id: { type: string }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, maxLength: 64 }
+        password: { type: string, maxLength: 128 }
+    User:
+      type: object
+      required: [id, username]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        is_admin: { type: boolean }
+    AskRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, minLength: 3, maxLength: 500 }
+        config: { type: string, default: default }
+    QuestionCreated:
+      type: object
+      required: [question_id]
+      properties: { question_id: { type: string, format: uuid } }
+    TableRef:
+      type: object
+      required: [name, score, reason]
+      properties:
+        name: { type: string }
+        score: { type: number }
+        reason: { type: string, enum: [retrieved, bridge] }
+    QuestionSummary:
+      type: object
+      required: [id, question, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string }
+        status: { type: string, enum: [running, answered, refused, failed] }
+        cost_inr: { type: number }
+        latency_ms: { type: integer }
+        created_at: { type: string, format: date-time }
+    QuestionDetail:
+      allOf:
+        - $ref: '#/components/schemas/QuestionSummary'
+        - type: object
+          properties:
+            sql: { type: [string, 'null'] }
+            tables: { type: array, items: { $ref: '#/components/schemas/TableRef' } }
+            answer: { type: [string, 'null'] }
+            assumptions: { type: array, items: { type: string } }
+            row_count: { type: [integer, 'null'] }
+            error: { type: [string, 'null'] }
+            config: { type: string, description: 'Pipeline config the question ran with' }
+            columns: { type: [array, 'null'], items: { type: object, properties: { name: { type: string }, type: { type: string } } } }
+            rows: { type: [array, 'null'], items: { type: array, items: {} }, description: 'Stored result rows (capped like the live result)' }
+            truncated: { type: boolean }
+    QuestionPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/QuestionSummary' } }
+        next_cursor: { type: [string, 'null'] }
+    Feedback:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: integer, enum: [-1, 1] }
+        comment: { type: string, maxLength: 1000 }
+    PipelineEvent:
+      oneOf:
+        - type: object
+          title: stage
+          properties:
+            stage: { type: string, enum: [retrieving, reranking, joining, rules, generating, validating, executing, summarizing] }
+            attempt: { type: integer }
+        - type: object
+          title: retrieval
+          properties:
+            tables: { type: array, items: { $ref: '#/components/schemas/TableRef' } }
+            rules: { type: array, items: { type: object, properties: { key: { type: string }, text: { type: string } } } }
+            examples: { type: integer }
+        - type: object
+          title: sql
+          properties: { sql: { type: string }, attempt: { type: integer } }
+        - type: object
+          title: retry
+          properties: { attempt: { type: integer }, reason: { type: string } }
+        - type: object
+          title: result
+          properties:
+            columns: { type: array, items: { type: object, properties: { name: { type: string }, type: { type: string } } } }
+            rows: { type: array, items: { type: array, items: {} } }
+            row_count: { type: integer }
+            truncated: { type: boolean }
+        - type: object
+          title: answer
+          properties:
+            summary: { type: string }
+            assumptions: { type: array, items: { type: string } }
+            cost_inr: { type: number }
+            tokens: { type: object, properties: { prompt: { type: integer }, completion: { type: integer } } }
+            latency_ms: { type: integer }
+        - type: object
+          title: error
+          properties: { code: { type: string }, message: { type: string }, stage: { type: string } }
+        - type: object
+          title: done
+          properties: { status: { type: string, enum: [answered, refused, failed] } }
+    TablePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              label: { type: [string, 'null'] }
+              description: { type: string }
+              column_count: { type: integer }
+              row_count_estimate: { type: integer }
+        next_cursor: { type: [string, 'null'] }
+    TableDetail:
+      type: object
+      required: [name, columns]
+      properties:
+        name: { type: string }
+        label: { type: [string, 'null'], description: Database table comment (Odoo model label) }
+        description: { type: string }
+        row_count_estimate: { type: integer, description: '-1 = never analysed' }
+        columns:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              type: { type: string }
+              description: { type: [string, 'null'], description: Column comment (field label) }
+              references: { type: [string, 'null'] }
+              values: { type: array, items: { type: string }, description: Sampled code values }
+        related:
+          type: array
+          items: { type: object, properties: { table: { type: string }, via: { type: string } } }
+    IndexStatus:
+      type: object
+      properties:
+        indexed: { type: boolean }
+        schema_hash: { type: string }
+        card_count: { type: integer }
+        built_at: { type: [string, 'null'], format: date-time }
+    Job:
+      type: object
+      properties:
+        status: { type: string, enum: [running, done, failed] }
+        progress: { type: number, minimum: 0, maximum: 1 }
+        cost_inr: { type: number }
+        tables: { type: integer }
+        described: { type: integer }
+        embedded: { type: integer }
+        unchanged: { type: integer }
+        error: { type: [string, 'null'] }
+    UsageSummary:
+      type: object
+      properties:
+        total_inr: { type: number }
+        calls: { type: integer }
+        prompt_tokens: { type: integer }
+        completion_tokens: { type: integer }
+        estimated_share: { type: number, description: Share of calls whose tokens were estimated }
+        avg_per_question_inr: { type: number }
+        index_inr: { type: number, description: Spend of index jobs (describing tables) in the window }
+        eval_inr: { type: number, description: Spend of eval runs in the window (counted in total_inr, not in questions) }
+        budget:
+          type: object
+          properties:
+            monthly_inr: { type: number }
+            used_inr: { type: number }
+            used_pct: { type: number }
+            hard_stop: { type: boolean }
+            projected_inr: { type: number, description: Month-end spend at this month's daily rate }
+    LlmCall:
+      type: object
+      properties:
+        id: { type: integer }
+        at: { type: string, format: date-time }
+        model: { type: string }
+        step: { type: string }
+        question_id: { type: [string, 'null'], format: uuid }
+        prompt_tokens: { type: integer }
+        completion_tokens: { type: integer, description: Includes reasoning tokens }
+        cached_tokens: { type: integer, description: Part of prompt_tokens billed at the cached rate }
+        reasoning_tokens: { type: integer }
+        tokens_estimated: { type: boolean }
+        cost_inr: { type: number }
+        latency_ms: { type: integer }
+        prompt_version: { type: [string, 'null'] }
+    Currencies:
+      type: object
+      required: [base, rates]
+      properties:
+        base: { type: string, const: INR }
+        rates:
+          type: array
+          items:
+            type: object
+            required: [code, inr_per_unit, as_of, source]
+            properties:
+              code: { type: string, examples: [EUR] }
+              inr_per_unit: { type: number, description: 'INR for one unit, e.g. 100.751 for EUR' }
+              as_of: { type: string, format: date }
+              source: { type: string }
+    Budget:
+      type: object
+      required: [monthly_inr, hard_stop]
+      properties:
+        monthly_inr: { type: number, minimum: 0 }
+        hard_stop: { type: boolean }
+    Health:
+      type: object
+      properties:
+        status: { type: string }
+        erp_db: { type: boolean }
+        app_db: { type: boolean }
+        index: { type: boolean }
+        llm: { type: string }

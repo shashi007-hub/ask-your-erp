@@ -1,0 +1,32 @@
+# Business rules and verified examples. Each entry becomes an embedded card.
+# Keep rules short, precise and written against real column names.
+rules:
+  - key: late_delivery
+    text: >
+      A delivery from a supplier is late when stock_picking.date_done > stock_picking.scheduled_date
+      for done receipts: stock_picking.state = 'done' and stock_picking_type.code = 'incoming'.
+  - key: supplier
+    text: >
+      Suppliers are res_partner rows referenced by purchase_order.partner_id. res_partner also holds
+      customers and contacts; do not filter by a 'supplier' flag.
+  - key: vendor_bill
+    text: >
+      Vendor bills are account_move rows with move_type = 'in_invoice' (refunds: 'in_refund').
+      Open amount is account_move.amount_residual; posted bills have state = 'posted'.
+  - key: archived_records
+    text: >
+      Many Odoo tables have an 'active' column; archived rows have active = false and are usually excluded.
+examples:
+  - question: Which suppliers delivered late more than 3 times last quarter?
+    sql: |
+      SELECT p.name, COUNT(*) AS late_receipts
+      FROM stock_picking sp
+      JOIN res_partner p ON p.id = sp.partner_id
+      JOIN stock_picking_type t ON t.id = sp.picking_type_id
+      WHERE t.code = 'incoming' AND sp.state = 'done'
+        AND sp.date_done > sp.scheduled_date
+        AND sp.date_done >= date_trunc('quarter', now()) - interval '3 months'
+        AND sp.date_done <  date_trunc('quarter', now())
+      GROUP BY p.name
+      HAVING COUNT(*) > 3
+      ORDER BY late_receipts DESC;

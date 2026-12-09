@@ -1,0 +1,84 @@
+{
+ "created_at": "20261208 (CPU run; recovered from the run log after a later subset crashed)",
+ "rerank_sample": 40,
+ "cards": false,
+ "notes": "bge on CPU in Docker (512-token truncation); LLM reranker saw table names only",
+ "results": {
+  "spider": {
+   "bm25": {
+    "recall@10": 0.9023831703151685,
+    "ndcg@10": 0.8665586187012865,
+    "queries": 2147,
+    "ms_per_query": 0.0
+   },
+   "bm25+names": {
+    "recall@10": 0.9659602546188479,
+    "ndcg@10": 0.9345557996744007,
+    "queries": 2147,
+    "ms_per_query": 0.0
+   },
+   "dense": {
+    "recall@10": 0.9989132122341251,
+    "ndcg@10": 0.9093217819752838,
+    "queries": 2147,
+    "ms_per_query": 243.1
+   },
+   "hybrid": {
+    "recall@10": 0.9996894892097501,
+    "ndcg@10": 0.923109449320406,
+    "queries": 2147,
+    "ms_per_query": 199.3
+   },
+   "hybrid+bge": {
+    "recall@10": 1.0,
+    "ndcg@10": 0.9834720623223081,
+    "queries": 40,
+    "ms_per_query": 7367.6
+   },
+   "hybrid+llm": {
+    "recall@10": 0.975,
+    "ndcg@10": 0.980657359638273,
+    "queries": 40,
+    "ms_per_query": 804.7
+   }
+  },
+  "bird": {
+   "bm25": {
+    "recall@10": 0.834419817470665,
+    "ndcg@10": 0.7605754350875608,
+    "queries": 1534,
+    "ms_per_query": 0.0
+   },
+   "bm25+names": {
+    "recall@10": 0.909767492394611,
+    "ndcg@10": 0.8410134941703896,
+    "queries": 1534,
+    "ms_per_query": 0.0
+   },
+   "dense": {
+    "recall@10": 0.9997827031725337,
+    "ndcg@10": 0.8674898020115999,
+    "queries": 1534,
+    "ms_per_query": 210.1
+   },
+   "hybrid": {
+    "recall@10": 1.0,
+    "ndcg@10": 0.8785066655432322,
+    "queries": 1534,
+    "ms_per_query": 210.1
+   },
+   "hybrid+bge": {
+    "recall@10": 1.0,
+    "ndcg@10": 0.9137998018574619,
+    "queries": 40,
+    "ms_per_query": 15723.4
+   },
+   "hybrid+llm": {
+    "recall@10": 0.9666666666666666,
+    "ndcg@10": 0.9579002794927067,
+    "queries": 40,
+    "ms_per_query": 1055.1
+   }
+  }
+ }
+}

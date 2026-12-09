@@ -1,0 +1,38 @@
+# Role -> model mapping. Code refers to roles only.
+# reasoning_effort: Sarvam reasoning models think before answering and those tokens count
+# against max_tokens (and are billed as output). Checked against Sarvam's API on 2026-12-07:
+#   - glm5.3 / glm5.3-flash cannot turn reasoning off  -> use "low"
+#   - deepseekv4.1-flash-1017 can                      -> "none" for the P1 baseline
+# max_tokens is a cap, not a charge: only tokens actually produced are billed.
+provider: sarvam                    # sarvam | stub (overridden by LLM_PROVIDER)
+roles:
+  generate_sql:
+    model: deepseekv4.1-flash-1017
+    temperature: 0.0
+    max_tokens: 800
+    reasoning_effort: none
+  generate_sql_escalation:
+    model: glm5.3
+    temperature: 0.0
+    max_tokens: 4000
+    reasoning_effort: low
+  describe_schema:
+    model: glm5.3-flash
+    temperature: 0.2
+    max_tokens: 2000
+    reasoning_effort: low
+  summarize:
+    model: glm5.3-flash
+    temperature: 0.2
+    max_tokens: 1500
+    reasoning_effort: low
+  rerank_llm:
+    model: glm5.3-flash
+    temperature: 0.0
+    max_tokens: 1500
+    reasoning_effort: low
+escalation:
+  on_attempt: 2                     # use generate_sql_escalation on the 2nd retry
+local:
+  embedding_model: BAAI/bge-m3
+  reranker_model: BAAI/bge-reranker-v2-m3

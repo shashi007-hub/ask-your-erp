@@ -1,0 +1,6 @@
+# Ablation row 4: + BM25 over the cards, fused with dense by reciprocal rank fusion.
+retrieval: hybrid
+candidates: 40
+top_k: 15
+max_retries: 0
+restrict_tables: true

@@ -1,0 +1,41 @@
+# Scripted answers for LLM_PROVIDER=stub (e2e tests, demos without a key). Never used with Sarvam.
+# A rule matches when the request's step equals `step` and the last user message contains
+# `contains` (case-insensitive). The SQL still runs for real against the Odoo demo DB.
+rules:
+  - step: generate_sql
+    contains: how many customers
+    content: |
+      ```sql
+      SELECT COUNT(*) AS customers FROM res_partner WHERE customer_rank > 0
+      ```
+  - step: summarize
+    contains: how many customers
+    content: '{"summary": "The demo company has the customers shown in the table.", "assumptions": ["A customer is a partner with at least one sale (customer_rank > 0)."]}'
+  - step: generate_sql
+    contains: top 5 products
+    content: |
+      ```sql
+      SELECT pt.name->>'en_US' AS product, SUM(l.price_subtotal) AS revenue
+      FROM sale_order_line l
+      JOIN sale_order o ON o.id = l.order_id
+      JOIN product_product p ON p.id = l.product_id
+      JOIN product_template pt ON pt.id = p.product_tmpl_id
+      WHERE o.state = 'sale'
+      GROUP BY 1 ORDER BY revenue DESC LIMIT 5
+      ```
+  - step: summarize
+    contains: top 5 products
+    content: '{"summary": "These are the five best-selling products by confirmed revenue.", "assumptions": ["Only confirmed sales orders count.", "Revenue is excluding tax."]}'
+  - step: generate_sql
+    contains: salary
+    content: 'CANNOT_ANSWER: the demo ERP has no payroll or salary data.'
+  # LLM reranker (app pipeline since P3): pick the tables the scripted SQL above needs.
+  - step: rerank_llm
+    contains: how many customers
+    content: '{"tables": ["res_partner"]}'
+  - step: rerank_llm
+    contains: top 5 products
+    content: '{"tables": ["sale_order_line", "sale_order", "product_product", "product_template"]}'
+  - step: rerank_llm
+    contains: ''
+    content: '{"tables": []}'

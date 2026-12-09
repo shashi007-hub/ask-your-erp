@@ -1,0 +1,13 @@
+# App candidate: row 9 with the LLM reranker instead of bge (bge costs ~1 min CPU per question).
+# Everything else as row 9: joins, 3 rules, 2 examples, 2 self-correcting retries, fan-out check.
+retrieval: hybrid
+reranker: llm
+candidates: 40
+top_k: 15
+max_retries: 2
+restrict_tables: true
+join_expansion: true
+join_terminals: 5
+rules: 3
+examples: 2
+fanout_check: true
