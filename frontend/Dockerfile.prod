@@ -5,7 +5,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-fund --no-audit
 COPY . .
-RUN npx ng build --configuration production
+# The path the app lives under, e.g. /askyourerp/ (addresses in the app are relative to it).
+ARG BASE_PATH=/
+RUN npx ng build --configuration production --base-href "$BASE_PATH"
 
 FROM caddy:2-alpine
 COPY Caddyfile /etc/caddy/Caddyfile

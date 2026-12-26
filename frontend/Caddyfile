@@ -1,6 +1,15 @@
-# The only public container. Serves the Angular bundle and forwards /api to the backend, so the
+# Serves the Angular bundle and forwards /api to the backend, so the
 # browser sees one origin (no CORS) and the backend and databases need no public port.
-# SITE_ADDRESS: a domain -> automatic HTTPS certificate; ":80" (default) -> plain HTTP behind an ALB.
+# Plain HTTP behind a proxy that has the certificate (infra/server/proxy.sh). To run it without one, set
+# SITE_ADDRESS to a domain and Caddy gets a certificate itself.
+{
+	servers {
+		# The proxy on the same machine arrives through Docker's gateway (docker-compose.prod.yml): believe the
+		# visitor address it reports.
+		trusted_proxies static 172.30.0.1/32
+	}
+}
+
 {$SITE_ADDRESS::80} {
 	encode gzip
 

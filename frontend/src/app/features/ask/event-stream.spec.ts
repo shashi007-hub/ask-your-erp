@@ -33,7 +33,7 @@ describe('openQuestionStream', () => {
     source.send('sql', { sql: 'SELECT 1', attempt: 1 });
     source.send('done', { status: 'answered' });
 
-    expect(url).toBe('/api/questions/q1/events');
+    expect(url).toBe('api/questions/q1/events');
     expect(seen).toEqual([
       ['sql', { sql: 'SELECT 1', attempt: 1 }],
       ['done', { status: 'answered' }],

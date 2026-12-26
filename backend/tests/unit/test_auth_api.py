@@ -1,5 +1,7 @@
 from datetime import timedelta
+from typing import cast
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tests.conftest import DEMO_PASSWORD
@@ -60,3 +62,10 @@ def test_session_expires_after_ttl(client: TestClient, clock: FakeClock) -> None
     login(client)
     clock.advance(timedelta(minutes=481))
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_cookies_stay_within_the_path_of_the_app(client: TestClient) -> None:
+    app = cast(FastAPI, client.app)
+    app.state.container.settings.cookie_path = "/askyourerp/"
+    cookies = client.post("/api/auth/guest").headers.get_list("set-cookie")
+    assert len(cookies) == 2 and all("Path=/askyourerp/;" in c for c in cookies)

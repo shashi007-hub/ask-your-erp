@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     session_secret: SecretStr
     session_ttl_minutes: int = 480
     cookie_secure: bool = False
+    cookie_path: str = "/"  # the path the app lives under, e.g. /askyourerp/
     frontend_origin: str = "http://localhost:4200"
 
     # ERP database (read-only access only)

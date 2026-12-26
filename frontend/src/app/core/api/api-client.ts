@@ -60,18 +60,18 @@ export class ApiClient {
   private readonly http = inject(HttpClient);
 
   private get<T>(path: string, query: object = {}): Promise<T> {
-    return firstValueFrom(this.http.get<T>(`/api${path}`, { params: params(query) }));
+    return firstValueFrom(this.http.get<T>(`api${path}`, { params: params(query) }));
   }
 
   login(username: string, password: string): Promise<User> {
-    return firstValueFrom(this.http.post<User>('/api/auth/login', { username, password }));
+    return firstValueFrom(this.http.post<User>('api/auth/login', { username, password }));
   }
   /** A private guest account; the backend sets the session cookies. */
   enterAsGuest(): Promise<User> {
-    return firstValueFrom(this.http.post<User>('/api/auth/guest', null));
+    return firstValueFrom(this.http.post<User>('api/auth/guest', null));
   }
   logout(): Promise<unknown> {
-    return firstValueFrom(this.http.post('/api/auth/logout', null));
+    return firstValueFrom(this.http.post('api/auth/logout', null));
   }
   me(): Promise<User> {
     return this.get('/auth/me');
@@ -102,6 +102,6 @@ export class ApiClient {
     return this.get('/usage/budget');
   }
   putBudget(budget: Budget): Promise<Budget> {
-    return firstValueFrom(this.http.put<Budget>('/api/usage/budget', budget));
+    return firstValueFrom(this.http.put<Budget>('api/usage/budget', budget));
   }
 }

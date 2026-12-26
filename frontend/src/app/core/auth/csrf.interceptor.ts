@@ -13,6 +13,6 @@ export function readCookie(name: string, cookies: string = document.cookie): str
 /** Double-submit CSRF: copy the csrf_token cookie into X-CSRF-Token on mutating /api calls. */
 export const csrfInterceptor: HttpInterceptorFn = (req, next) => {
   const token = readCookie('csrf_token');
-  if (!token || !MUTATING.has(req.method) || !req.url.startsWith('/api/')) return next(req);
+  if (!token || !MUTATING.has(req.method) || !req.url.startsWith('api/')) return next(req);
   return next(req.clone({ setHeaders: { 'X-CSRF-Token': token } }));
 };

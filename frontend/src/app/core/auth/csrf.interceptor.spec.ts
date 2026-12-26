@@ -25,8 +25,8 @@ describe('csrfInterceptor', () => {
   });
 
   it('adds X-CSRF-Token to mutating /api requests only', () => {
-    http.put('/api/usage/budget', {}).subscribe();
-    http.get('/api/usage/budget').subscribe();
+    http.put('api/usage/budget', {}).subscribe();
+    http.get('api/usage/budget').subscribe();
     expect(backend.expectOne({ method: 'PUT' }).request.headers.get('X-CSRF-Token')).toBe('tok123');
     expect(backend.expectOne({ method: 'GET' }).request.headers.has('X-CSRF-Token')).toBe(false);
   });

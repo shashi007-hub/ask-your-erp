@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // against the Odoo demo database.
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page).toHaveURL(/\/ask$/);
 });
 

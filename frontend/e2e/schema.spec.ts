@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('schema explorer: search a business word, open a table card', async ({ page }) => {
-  await page.goto('/schema');
+  await page.goto('./schema');
   await expect(page).toHaveURL(/\/schema$/);
   await expect(page.getByTestId('index-status')).toContainText('cards');
 

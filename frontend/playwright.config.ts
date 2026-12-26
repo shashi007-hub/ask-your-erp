@@ -11,7 +11,8 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
   use: {
-    baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4200',
+    // Ends in a slash; the specs open './ask', so they also work when the app lives under a path.
+    baseURL: `${(process.env['E2E_BASE_URL'] ?? 'http://localhost:4200').replace(/\/$/, '')}/`,
     // A local trial of docker-compose.prod.yml uses Caddy's own certificate.
     ignoreHTTPSErrors: (process.env['E2E_BASE_URL'] ?? '').startsWith('https://localhost'),
     trace: 'retain-on-failure',
