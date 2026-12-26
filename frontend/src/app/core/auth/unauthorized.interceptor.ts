@@ -5,7 +5,7 @@ import { catchError, throwError } from 'rxjs';
 
 import { AuthStore } from './auth.store';
 
-const AUTH_CHECKS = new Set(['/api/auth/login', '/api/auth/me', '/api/auth/guest']);
+const AUTH_CHECKS = new Set(['api/auth/login', 'api/auth/me', 'api/auth/guest']);
 
 /** The session ended while the app was open: offer a fresh start (not automatic, so it cannot loop). */
 export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) => {

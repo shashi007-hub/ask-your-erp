@@ -6,32 +6,57 @@ same app would run at company scale; it was never applied.
 ## Small server (`docker-compose.prod.yml`)
 
 ```
-visitor --https--> web (Caddy: Angular files, /api proxy) --> backend --> app-db, odoo-db
-                   only public container                      \-> LLM API  (network without internet)
+                    shared proxy (Caddy on the server, ports 80/443, certificates)
+visitor --https-->   |- example.com/askyourerp -> 127.0.0.1:8100 web -> backend -> app-db, odoo-db (no internet)
+                     |- example.com            -> redirect to /askyourerp/          \-> LLM API
+                     '- example.org            -> 127.0.0.1:3000 (someone else's app, own Linux user)
 ```
 
 Visitors need no login: each gets a private guest account that is deleted, with its questions, after about 7 days.
 The owner logs in at `/login` as `admin` to change the budget.
 
-**You need:** an Ubuntu 24.04 server with 8 GB RAM, and a domain or free subdomain with an A record for its IPv4
-address. Do not add an AAAA (IPv6) record: Docker hides IPv6 visitors' addresses, so they would all share one rate
-limit. The steps use Contabo; any provider that gives you SSH access works the same way.
+**You need:** an Ubuntu 24.04 server with 8 GB RAM (these steps use Contabo's Cloud VPS 4) and a domain. Replace
+`<ip>`, `example.com` and `example.org` below. The scripts in `infra/server/` know nothing about this app: they run
+from your own computer over SSH, and all of them can be run again.
 
-### 1. Server (Contabo)
+### 1. Harden the server, then add the proxy
 
-1. Order **Cloud VPS 4** (4 cores, 8 GB): about €6–7 a month on a 1-month term plus a setup fee of about €2, less on
-   a longer term (December 2026, check the order page). Image: **Ubuntu 24.04**, without a control panel.
-2. If the order form offers it, add your computer's public key (`cat ~/.ssh/id_ed25519.pub`). Otherwise choose a long
-   random password.
-3. Contabo emails the IP address. The user is `root`, unless the control panel shows another default user.
-4. If you chose a password, copy your key over; `setup-server.sh` turns passwords off:
-   `ssh-copy-id -i ~/.ssh/id_ed25519.pub root@<ip>`
+```bash
+ssh-copy-id root@<ip>     # skip if you added your key when ordering
+ssh root@<ip> bash -s < infra/server/harden.sh
+ssh root@<ip> bash -s < infra/server/proxy.sh
+```
 
-### 2. Domain
+`harden.sh` allows SSH keys only, opens ports 22, 80 and 443 and nothing else, installs security updates by itself
+(restarting at 04:00 server time when one needs it) and adds swap. It stops if your key is not on the server. Before
+you close the window, check in a second one that you can still log in.
 
-Point an A record at the server's IP. Free option: a subdomain from https://www.duckdns.org.
+### 2. Domains
 
-### 3. Set up the server
+At your registrar, delete any parking records and add one A record per domain: host empty (or `@`), value `<ip>`. Then
+tell the proxy where each domain goes:
+
+```bash
+ssh root@<ip> bash -s -- example.com/askyourerp 8100 < infra/server/route.sh   # this app
+ssh root@<ip> bash -s -- example.com page < infra/server/route.sh              # front page: a single HTML file
+scp landing/index.html root@<ip>:/srv/www/example.com/                         # again after every change to it
+ssh root@<ip> bash -s -- example.org 3000 < infra/server/route.sh              # someone else's domain and port
+```
+
+Caddy gets the HTTPS certificates by itself once the A record works. Do not run `route.sh` for a domain long before
+that: failed attempts are rate limited.
+
+**Someone else on the same server** gets their own account, without `sudo` or Docker, because either would let them
+read this app's secrets:
+
+```bash
+ssh root@<ip> bash -s -- alice '"ssh-ed25519 AAAA... alice"' < infra/server/add-user.sh
+```
+
+Their app listens on `127.0.0.1:3000` and runs as a user service (`~/.config/systemd/user/site.service`, then
+`systemctl --user enable --now site`). All their services together get at most 2 GB of memory and 2 cores.
+
+### 3. Set up this app
 
 On your own computer, make a key only for deployments, and print its public half:
 
@@ -45,21 +70,19 @@ On the server (`ssh root@<ip>`):
 apt-get update && apt-get install -y git
 git clone https://github.com/shashi007-hub/ask-your-erp.git /opt/ask-your-erp && cd /opt/ask-your-erp
 infra/prod/setup-server.sh "<the public key printed above>"
-```
-
-The script installs Docker, turns off password logins and creates the user `deploy`, whose key can run
-`infra/prod/deploy.sh` and nothing else. Check in a second window that you can still log in. Then:
-
-```bash
 su - deploy
 cd /opt/ask-your-erp
-infra/prod/new-env.sh erp.example.com
+infra/prod/new-env.sh example.com/askyourerp
 nano .env.prod        # put your key in SARVAM_API_KEY
 infra/prod/deploy.sh
 ```
 
-The first start builds everything, loads the Odoo demo data and downloads the embedding model: allow 15–30 minutes.
-Keep a copy of `.env.prod` in your password manager.
+`setup-server.sh` installs Docker and creates the user `deploy`, whose key can run `infra/prod/deploy.sh` and nothing
+else. The first start builds everything, loads the Odoo demo data and downloads the embedding model: allow 15–30
+minutes. Keep a copy of `.env.prod` in your password manager.
+
+The app can also have a (sub)domain to itself: use `erp.example.com` instead of `example.com/askyourerp`, both here
+and in `route.sh`.
 
 ### 4. Load the schema index (once)
 
@@ -90,7 +113,7 @@ gh api -X PUT repos/{owner}/{repo}/environments/production -F 'deployment_branch
 gh api repos/{owner}/{repo}/environments/production/deployment-branch-policies -f name=main
 gh secret set DEPLOY_SSH_KEY --env production < ~/.ssh/ask-erp-deploy
 ssh-keygen -F <ip> | grep -v '^#' | gh secret set DEPLOY_KNOWN_HOSTS --env production
-gh variable set DEPLOY_SITE --body erp.example.com
+gh variable set DEPLOY_SITE --body example.com/askyourerp
 gh variable set DEPLOY_HOST --body <ip>
 gh workflow run deploy-server
 ```
@@ -105,7 +128,7 @@ gh workflow run deploy-server
 **Spend limits** are in `.env.prod`: `DAILY_BUDGET_INR` (hard cap, read at start) and `QUESTIONS_PER_DAY_PER_IP`.
 `MONTHLY_BUDGET_INR` only sets the first value; change it later on the Spend page. Set a limit at the LLM provider too, if it has one.
 
-**Update by hand:** `infra/prod/deploy.sh` on the server, as `deploy`. **After changing `.env.prod`:** the same command. **Do not** run `down -v`: it deletes the databases and certificates.
+**Update by hand:** `infra/prod/deploy.sh` on the server, as `deploy`. **After changing `.env.prod`:** the same command. **Do not** run `down -v`: it deletes the databases.
 The local `docker-compose.yml` is for development only; never start it on a server.
 
 ## AWS design (sketch)

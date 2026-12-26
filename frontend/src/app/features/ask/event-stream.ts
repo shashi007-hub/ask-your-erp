@@ -47,7 +47,7 @@ export function openQuestionStream(
   onEvent: EventHandler,
   factory: (url: string) => EventSource = (url) => new EventSource(url),
 ): () => void {
-  const source = factory(`/api/questions/${questionId}/events`);
+  const source = factory(`api/questions/${questionId}/events`);
   for (const type of TYPES) {
     source.addEventListener(type, (message) => {
       const data = JSON.parse((message as MessageEvent<string>).data);

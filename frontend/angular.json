@@ -25,16 +25,6 @@
               {
                 "glob": "**/*",
                 "input": "public"
-              },
-              {
-                "glob": "*-Variable.woff2",
-                "input": "node_modules/geist/dist/fonts/geist-sans",
-                "output": "fonts"
-              },
-              {
-                "glob": "*-Variable.woff2",
-                "input": "node_modules/geist/dist/fonts/geist-mono",
-                "output": "fonts"
               }
             ],
             "styles": [

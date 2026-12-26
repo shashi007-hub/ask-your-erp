@@ -44,16 +44,16 @@ export class SchemaApi {
     let params = new HttpParams().set('limit', limit);
     if (q) params = params.set('q', q);
     if (cursor) params = params.set('cursor', cursor);
-    return firstValueFrom(this.http.get<TablePage>('/api/schema/tables', { params }));
+    return firstValueFrom(this.http.get<TablePage>('api/schema/tables', { params }));
   }
 
   table(name: string): Promise<TableDetail> {
     return firstValueFrom(
-      this.http.get<TableDetail>(`/api/schema/tables/${encodeURIComponent(name)}`),
+      this.http.get<TableDetail>(`api/schema/tables/${encodeURIComponent(name)}`),
     );
   }
 
   status(): Promise<IndexStatus> {
-    return firstValueFrom(this.http.get<IndexStatus>('/api/schema/status'));
+    return firstValueFrom(this.http.get<IndexStatus>('api/schema/status'));
   }
 }

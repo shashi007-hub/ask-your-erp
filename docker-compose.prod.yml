@@ -1,9 +1,10 @@
 # Public deployment on one small server (docs/10-deployment.md). Settings: .env.prod, made by
 # infra/prod/new-env.sh. Start: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 #
-#   internet -> web (Caddy, 80/443) -> backend -> app-db, odoo-db (network "data": no internet)
+#   internet -> shared proxy (infra/server, 80/443) -> web (127.0.0.1:8100) -> backend -> app-db, odoo-db
 #
-# Only `web` publishes ports. Odoo's own web server is not deployed: its image only loads demo data.
+# The databases are on the network "data", which has no internet. Only `web` publishes a port, and only on
+# this machine. Odoo's own web server is not deployed: its image only loads demo data.
 name: erp-ask-prod
 
 x-hardened: &hardened
@@ -15,14 +16,12 @@ x-hardened: &hardened
 services:
   web:
     <<: *hardened
-    build: { context: ./frontend, dockerfile: Dockerfile.prod }
-    environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env.prod}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args: { BASE_PATH: "${BASE_PATH:-/}" }
     ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-    volumes:
-      - caddy-data:/data # HTTPS certificates; keep it, new certificates are rate limited
+      - "127.0.0.1:${WEB_PORT:-8100}:80"
     networks: [edge]
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
@@ -37,8 +36,9 @@ services:
       # APP_ENV=production comes from the image: it refuses to start with unsafe values.
       SESSION_SECRET: ${SESSION_SECRET:?}
       COOKIE_SECURE: "true"
-      FRONTEND_ORIGIN: https://${SITE_ADDRESS}
-      FORWARDED_ALLOW_IPS: 172.30.0.0/24 # network "edge": trust Caddy to name the visitor's IP
+      COOKIE_PATH: ${BASE_PATH:-/}
+      FRONTEND_ORIGIN: https://${SITE_DOMAIN:?set SITE_DOMAIN in .env.prod}
+      FORWARDED_ALLOW_IPS: 172.30.0.0/24 # network "edge": trust `web` to name the visitor's IP
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ERP_DB_HOST: odoo-db
@@ -55,7 +55,7 @@ services:
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
-    mem_limit: ${BACKEND_MEMORY:-5g}
+    mem_limit: ${BACKEND_MEMORY:-3g}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 10s
@@ -114,12 +114,11 @@ services:
 
 networks:
   edge:
-    ipam: { config: [{ subnet: 172.30.0.0/24 }] }
+    ipam: { config: [{ subnet: 172.30.0.0/24, gateway: 172.30.0.1 }] } # gateway: see frontend/Caddyfile
   data:
     internal: true
 
 volumes:
-  caddy-data:
   model-cache:
   app-db-data:
   odoo-db-data:

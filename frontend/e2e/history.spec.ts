@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('history: a past question opens with its answer and can be run again', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByTestId('question-input').fill('How many customers do we have?');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('answer-summary')).toContainText('customers', { timeout: 20_000 });

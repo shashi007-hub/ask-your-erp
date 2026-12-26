@@ -14,7 +14,7 @@ test.beforeAll(() => {
 });
 
 test('a visitor lands on any page without logging in', async ({ page }) => {
-  await page.goto('/spend');
+  await page.goto('./spend');
   await expect(page).toHaveURL(/\/spend$/);
   await expect(page.getByRole('heading', { name: 'LLM spend' })).toBeVisible();
   await expect(page.getByTestId('spend-pill')).toContainText('₹');
@@ -25,18 +25,18 @@ test('a visitor lands on any page without logging in', async ({ page }) => {
 });
 
 test('two visitors do not see each other’s questions', async ({ page, browser }) => {
-  await page.goto('/');
+  await page.goto('./');
   await page.getByTestId('question-input').fill('How many customers do we have?');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('answer-summary')).toContainText('customers', { timeout: 20_000 });
   const other = await (await browser.newContext()).newPage();
   const history = other.waitForResponse((r) => r.url().includes('/api/questions?'));
-  await other.goto('/history');
+  await other.goto('./history');
   expect(await (await history).json()).toMatchObject({ items: [] });
 });
 
 test('the owner can log in at /login, edit the budget and log out', async ({ page }) => {
-  await page.goto('/login');
+  await page.goto('./login');
   await page.getByLabel('Username').fill(USER);
   await page.getByLabel('Password').fill('definitely-wrong');
   await page.getByRole('button', { name: 'Log in' }).click();

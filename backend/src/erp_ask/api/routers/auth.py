@@ -12,6 +12,7 @@ from erp_ask.api.deps import (
 )
 from erp_ask.api.schemas.auth import LoginRequest, UserOut
 from erp_ask.auth.service import LoginResult
+from erp_ask.settings import Settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -22,7 +23,7 @@ async def login(
 ) -> UserOut:
     container.login_limiter.hit(client_key(request))
     result = await container.auth.login(body.username, body.password)
-    _set_cookies(response, result, container.settings.cookie_secure)
+    _set_cookies(response, result, container.settings)
     return UserOut.of(result.user)
 
 
@@ -31,7 +32,7 @@ async def guest(request: Request, response: Response, container: ContainerDep) -
     """A private guest account for a visitor; the app calls this instead of showing a login."""
     container.guest_limiter.hit(client_key(request))
     result = await container.guests.enter()
-    _set_cookies(response, result, container.settings.cookie_secure)
+    _set_cookies(response, result, container.settings)
     return UserOut.of(result.user)
 
 
@@ -39,8 +40,8 @@ async def guest(request: Request, response: Response, container: ContainerDep) -
 async def logout(principal: CsrfPrincipalDep, container: ContainerDep) -> Response:
     await container.auth.logout(principal)
     response = Response(status_code=204)
-    response.delete_cookie(SESSION_COOKIE, path="/")
-    response.delete_cookie(CSRF_COOKIE, path="/")
+    for name in (SESSION_COOKIE, CSRF_COOKIE):
+        response.delete_cookie(name, path=container.settings.cookie_path)
     return response
 
 
@@ -49,13 +50,13 @@ async def me(principal: PrincipalDep) -> UserOut:
     return UserOut.of(principal.user)
 
 
-def _set_cookies(response: Response, result: LoginResult, secure: bool) -> None:
+def _set_cookies(response: Response, result: LoginResult, settings: Settings) -> None:
     # The CSRF cookie is readable by the frontend so it can echo it in X-CSRF-Token.
     for name, value, httponly in (
         (SESSION_COOKIE, result.session_token, True),
         (CSRF_COOKIE, result.csrf_token, False),
     ):
         response.set_cookie(
-            name, value, max_age=result.max_age_s, httponly=httponly, secure=secure,
-            samesite="lax", path="/",
+            name, value, max_age=result.max_age_s, httponly=httponly,
+            secure=settings.cookie_secure, samesite="lax", path=settings.cookie_path,
         )  # fmt: skip

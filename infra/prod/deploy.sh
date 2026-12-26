@@ -9,13 +9,11 @@ compose() { docker compose -f docker-compose.prod.yml --env-file .env.prod "$@";
 
 setting() { sed -n "s/^$1=//p" .env.prod | tail -1; }
 
-healthy() {
-  local site port
-  site=$(setting SITE_ADDRESS) port=$(setting HTTPS_PORT)
-  # -k: only asks "is the app up?". The workflow checks the real certificate from outside.
+healthy() { # the workflow checks the public address from outside
+  local port
+  port=$(setting WEB_PORT)
   for _ in $(seq 30); do
-    curl -fsSk -m 5 --resolve "$site:${port:-443}:127.0.0.1" -o /dev/null \
-      "https://$site:${port:-443}/api/health" 2>/dev/null && return 0
+    curl -fsS -m 5 -o /dev/null "http://127.0.0.1:${port:-8100}/api/health" 2>/dev/null && return 0
     sleep 2
   done
   return 1
