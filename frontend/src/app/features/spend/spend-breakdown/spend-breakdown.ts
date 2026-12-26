@@ -10,7 +10,7 @@ import { Column, DataTable } from '../../../ui/data-table/data-table';
 @Component({
   selector: 'app-spend-breakdown',
   imports: [Card, DataTable],
-  host: { class: 'grid gap-4 lg:grid-cols-2' },
+  host: { class: 'grid grid-cols-1 gap-4 lg:grid-cols-2' },
   template: `
     <ui-card heading="By model">
       <ui-data-table

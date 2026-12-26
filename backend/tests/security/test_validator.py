@@ -34,6 +34,10 @@ ALLOWED = [
     "SELECT name FROM res_partner;",
     "SELECT lower(name), length(name) FROM res_partner",
     "SELECT string_agg(name, ', ') FROM res_partner",
+    "SELECT lpad(id::text, 6, '0') FROM res_partner",
+    "SELECT age(now(), create_date), to_char(create_date, 'YYYY-MM') FROM res_partner",
+    "SELECT key, value FROM res_partner, jsonb_each_text(to_jsonb(name))",
+    "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY amount_total) FROM sale_order",
 ]
 
 REJECTED = [
@@ -121,6 +125,16 @@ REJECTED = [
     "SELECT PG_SLEEP(1)",
     "SELECT name FROM res_partner WHERE id = (SELECT pg_sleep(1))::int",
     "SELECT name FROM res_partner ORDER BY pg_sleep(1)",
+    # not on the function allow-list: runs a query given as text, or simply unknown
+    "SELECT * FROM ts_stat('SELECT password FROM res_users')",
+    "SELECT currtid2('res_users', '(0,0)')",
+    "SELECT has_table_privilege('res_users', 'SELECT')",
+    "SELECT some_custom_function(id) FROM res_partner",
+    # huge values from a short query
+    "SELECT repeat('x', 1000000000)",
+    "SELECT lpad('x', 1000000000, 'y')",
+    "SELECT rpad(name, id * 1000000) FROM res_partner",
+    "SELECT format('%1000000000s', 'x')",
     # system catalogs and other schemas
     "SELECT * FROM pg_catalog.pg_authid",
     "SELECT * FROM pg_authid",

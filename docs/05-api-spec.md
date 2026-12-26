@@ -28,6 +28,7 @@ POST/PUT/DELETE. Machine-readable contract: `docs/openapi.yaml` (source of truth
 | Method | Path | Body | Response |
 | --- | --- | --- | --- |
 | POST | `/auth/login` | `{username, password}` | 200 `{user}` + sets `session`, `csrf_token` cookies |
+| POST | `/auth/guest` | — | 200 `{user}` + the same cookies; how visitors get in without a login |
 | POST | `/auth/logout` | — | 204, revokes session |
 | GET | `/auth/me` | — | 200 `{user}` or 401 |
 
@@ -69,7 +70,7 @@ Each event: `event: <type>` and `data: <json>`. Late subscribers receive stored 
 | GET | `/schema/tables/{name}` | — | `{name, description, columns: [{name, type, description, references?}], related: [{table, via}]}` |
 | GET | `/schema/status` | — | `{indexed: bool, schema_hash, card_count, built_at}` |
 
-## Admin (demo user is admin)
+## Admin (the owner; the demo user locally)
 
 | Method | Path | Body | Response |
 | --- | --- | --- | --- |

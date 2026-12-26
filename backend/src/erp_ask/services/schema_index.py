@@ -1,7 +1,7 @@
 """The ERP schema loaded once, the stored cards, and the retrievers built from them.
 
-Questions wait for `ready` (catalog + table-name vectors). Card-based strategies also need cards in
-the app DB (`make index`); until then they answer 409 with a clear message.
+Questions wait for `ready` (catalog + loaded embedding model). Card-based strategies also need
+cards in the app DB (`make index`); until then they answer 409 with a clear message.
 """
 
 import asyncio
@@ -30,6 +30,7 @@ from erp_ask.retrieval.lexical import Bm25Index
 from erp_ask.retrieval.rerankers import Reranker
 
 log = structlog.get_logger()
+WARM_TOP_K = 15
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ class SchemaIndexDeps:
     store: PgVectorCardStore
     samples: SamplePolicy
     rerankers: dict[str, Reranker]  # "bge" | "llm"
+    warm_names: bool = False  # embed all table names at startup (minutes on a small server)
 
 
 class SchemaIndex:
@@ -58,12 +60,15 @@ class SchemaIndex:
     def rerankers(self) -> dict[str, Reranker]:
         return self._d.rerankers
 
-    async def build(self, warm_top_k: int = 15) -> None:
-        """Introspect the ERP, embed table names, load cards. Runs in the background at startup."""
+    async def build(self) -> None:
+        """Introspect the ERP, load the model and cards. Runs in the background at startup."""
         try:
             self.catalog = await load_sampled_catalog(self._d.erp_db, self._d.samples)
             self.graph = JoinGraph.from_catalog(self.catalog)
-            await self._names_for(warm_top_k).warm_up()
+            if self._d.warm_names:
+                await self._names_for(WARM_TOP_K).warm_up()
+            else:  # load the model now, not during the first question
+                await asyncio.to_thread(self._d.embedder.embed, ["warm up"])
             await self._load_cards_or_degrade()
             self.ready = True
             log.info("schema_index_ready", tables=len(self.catalog.tables), cards=len(self.cards))

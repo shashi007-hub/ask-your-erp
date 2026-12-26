@@ -22,9 +22,21 @@ class Settings(BaseSettings):
         validate_default=True,
     )
 
-    # Demo user
+    # "production" (set by the Docker image) refuses to start with unsafe settings and hides the
+    # API docs; see production_checks.py
+    app_env: Literal["development", "production"] = "development"
+
+    # Visitors get a private guest account by themselves (POST /api/auth/guest); no login.
+    guest_access: bool = True
+    guest_days: int = 7  # then the guest and their questions are deleted
+    guests_per_hour_per_ip: int = 20
+
+    # Named accounts, created or updated from here at every start; empty password = no account
     demo_username: str = "demo"
-    demo_password: SecretStr
+    demo_password: SecretStr = SecretStr("")
+    demo_is_admin: bool = True  # must be false in production
+    admin_username: str = "admin"
+    admin_password: SecretStr = SecretStr("")
 
     # Auth
     session_secret: SecretStr
@@ -69,11 +81,14 @@ class Settings(BaseSettings):
     login_attempts_per_minute: int = 5  # per client IP; only the stub e2e run raises it
     stub_llm_rules: Path = Path("config/stub_llm.yaml")  # scripted answers for LLM_PROVIDER=stub
     default_pipeline: str = "app"
-    questions_per_minute: int = 10
+    questions_per_minute: int = 10  # per user
+    questions_per_day_per_ip: int = 100
+    max_concurrent_questions: int = 4  # whole server; also bounds budget overshoot
 
     # Budget
     monthly_budget_inr: Decimal = Decimal("2000")
     hard_stop_at_budget: bool = True
+    daily_budget_inr: Decimal = Decimal("0")  # always a hard stop; 0 = off (not in production)
 
     # Observability
     log_level: str = "INFO"

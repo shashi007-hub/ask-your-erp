@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 import structlog
 
-from erp_ask.domain.errors import DomainError, NotFoundError
+from erp_ask.domain.errors import DomainError, NotFoundError, RateLimitedError
 from erp_ask.domain.ports import Clock
 from erp_ask.domain.questions import QuestionRecord, QuestionRepository, StoredEvent
 from erp_ask.llm.budget import BudgetGuard
@@ -35,12 +35,14 @@ class QuestionServiceDeps:
     default_config: str
     budget: BudgetGuard
     clock: Clock
+    max_running: int = 4
 
 
 class QuestionService:
     def __init__(self, deps: QuestionServiceDeps) -> None:
         self._d = deps
         self._running: dict[UUID, asyncio.Task[None]] = {}
+        self._starting = 0
 
     def is_running(self, question_id: UUID) -> bool:
         return question_id in self._running
@@ -50,7 +52,13 @@ class QuestionService:
         self._d.pipeline.schema.retriever(config)  # 409 now rather than a failed run later
         await self._d.budget.ensure_available()  # 402 now rather than a failed run later
         record = QuestionRecord(uuid4(), user_id, question.strip(), "running", self._d.clock.now())
-        await self._d.repo.create(replace(record, config=config.name))
+        if len(self._running) + self._starting >= self._d.max_running:
+            raise RateLimitedError("The server is busy with other questions. Try again shortly.")
+        self._starting += 1  # no await since the check, so two requests cannot take one slot
+        try:
+            await self._d.repo.create(replace(record, config=config.name))
+        finally:
+            self._starting -= 1
         task = asyncio.create_task(self._run(record.id, record.question, config))
         self._running[record.id] = task
         task.add_done_callback(lambda _: self._running.pop(record.id, None))

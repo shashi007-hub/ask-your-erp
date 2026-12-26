@@ -1,25 +1,15 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import {
-  LucideDatabase,
-  LucideDynamicIcon,
-  LucideHistory,
-  LucideMessageSquareText,
-  LucideSparkles,
-  LucideWallet,
-} from '@lucide/angular';
+import { LucideDynamicIcon, LucideSparkles } from '@lucide/angular';
 
-const NAV = [
-  { path: '/ask', label: 'Ask', icon: LucideMessageSquareText },
-  { path: '/history', label: 'History', icon: LucideHistory },
-  { path: '/schema', label: 'Schema', icon: LucideDatabase },
-  { path: '/spend', label: 'Spend', icon: LucideWallet },
-];
+import { NAV } from '../nav';
 
 @Component({
   selector: 'app-sidebar',
   imports: [RouterLink, RouterLinkActive, LucideDynamicIcon, LucideSparkles],
-  host: { class: 'flex h-full w-56 flex-col border-r border-border bg-surface px-3 py-4' },
+  host: {
+    class: 'hidden h-full w-56 flex-col border-r border-border bg-surface px-3 py-4 md:flex',
+  },
   template: `
     <div class="mb-8 flex items-center gap-2.5 px-2">
       <span class="grid size-8 place-items-center rounded-lg bg-brand text-white shadow-lift">
@@ -47,6 +37,10 @@ const NAV = [
     </nav>
     <p class="mt-auto px-2 text-[11px] leading-relaxed text-muted">
       Answers come from read-only SQL you can inspect. Every model call is priced.
+      <span class="mt-2 block" data-testid="privacy-note">
+        Questions go to an AI model and are deleted after about a week. Please leave out personal
+        data.
+      </span>
     </p>
   `,
 })

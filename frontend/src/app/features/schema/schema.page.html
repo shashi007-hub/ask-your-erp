@@ -36,7 +36,7 @@
 @if (!loading() && tables().length === 0) {
   <ui-empty-state heading="No tables match">Try another word, or clear the search.</ui-empty-state>
 } @else {
-  <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Tables">
+  <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Tables">
     @for (t of tables(); track t.name) {
       <li>
         <button
@@ -44,7 +44,7 @@
           class="flex h-full w-full flex-col gap-1 rounded-[var(--radius-lg)] border border-border bg-surface p-4 text-left shadow-card transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lift"
           (click)="selected.set(t.name)"
         >
-          <span class="font-mono text-[13px] text-accent">{{ t.name }}</span>
+          <span class="break-all font-mono text-[13px] text-accent">{{ t.name }}</span>
           <span class="text-sm font-medium">{{ t.label ?? '' }}</span>
           <span class="line-clamp-2 text-xs text-muted">{{ t.description }}</span>
           <span class="mt-auto pt-2 text-[11px] tabular text-muted">

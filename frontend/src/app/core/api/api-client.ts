@@ -66,6 +66,10 @@ export class ApiClient {
   login(username: string, password: string): Promise<User> {
     return firstValueFrom(this.http.post<User>('/api/auth/login', { username, password }));
   }
+  /** A private guest account; the backend sets the session cookies. */
+  enterAsGuest(): Promise<User> {
+    return firstValueFrom(this.http.post<User>('/api/auth/guest', null));
+  }
   logout(): Promise<unknown> {
     return firstValueFrom(this.http.post('/api/auth/logout', null));
   }

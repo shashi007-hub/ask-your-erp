@@ -1,6 +1,6 @@
 .PHONY: bird-load bird-eval lsb-load lsb-eval up down logs ps lint test e2e backend-install frontend-install erp-snapshot erp-restore migrate \
 	test-integration spike-usage api-gen eval eval-compare index \
-	reranker-gguf reranker-gpu charts site site-usage site-serve
+	reranker-gguf reranker-gpu charts site site-usage site-serve cards-export
 
 BACKEND := cd backend &&
 # Angular needs the Node version in frontend/.nvmrc; nvm is optional (CI uses setup-node).
@@ -59,7 +59,7 @@ test:          ## backend + frontend unit tests
 	$(FRONTEND) npx ng test --watch=false
 
 e2e:           ## Playwright against the compose stack, backend on the stub LLM; restores it afterwards
-	LLM_PROVIDER=stub LOGIN_ATTEMPTS_PER_MINUTE=60 docker compose up -d --wait --force-recreate backend
+	LLM_PROVIDER=stub LOGIN_ATTEMPTS_PER_MINUTE=60 GUESTS_PER_HOUR_PER_IP=500 docker compose up -d --wait --force-recreate backend
 	$(WAIT_INDEX)
 	export DEMO_PASSWORD=$(call ENV_VALUE,DEMO_PASSWORD) \
 	  E2E_BASE_URL=http://localhost:$${FRONTEND_PORT:-$(call ENV_VALUE,FRONTEND_PORT)} && \
@@ -127,6 +127,11 @@ site:          ## eval/results -> site/data.json for the companion site (files o
 
 site-serve:    ## preview the companion site at http://localhost:8765
 	python3 -m http.server 8765 -d site
+
+cards-export:  ## finished schema index -> infra/snapshots/cards.sql.gz, to copy to a server (docs/10-deployment.md)
+	docker compose up -d --wait app-db
+	docker compose exec -T app-db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t schema_cards' \
+	  | gzip > infra/snapshots/cards.sql.gz
 
 eval-compare:  ## rebuild eval/results/ablation.md from every result file
 	docker compose exec backend sh -c 'python -m erp_ask.eval.cli compare /app/eval/results/*.json' \

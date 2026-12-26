@@ -1,5 +1,5 @@
 <ui-card heading="Monthly budget">
-  @if (!editing()) {
+  @if (canEdit() && !editing()) {
     <button cardAction uiButton variant="ghost" size="sm" type="button" (click)="startEdit()">
       <svg lucidePencil class="size-3.5"></svg> Edit
     </button>

@@ -1,37 +1,70 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-// Demo recording (make demo-video): five real questions against the REAL model, ~₹0.25.
-// Skipped in `make e2e`, which runs on the stub LLM.
-const USER = process.env['DEMO_USERNAME'] ?? 'demo';
-const PASSWORD = process.env['DEMO_PASSWORD'] ?? '';
-const QUESTIONS = [
-  'What are the top 5 products by revenue in confirmed sales orders?',
-  'Which customers have overdue invoices, and how much is overdue per customer?',
-  'How much stock do we hold in each warehouse?',
-  'Which vendors have confirmed purchase orders that are not fully received yet?',
-  'What is the average salary of our employees?',
-];
+// Demo recording (make demo-video): a tour of the home-page showcase, a typed question, edge cases and
+// the History, Schema and Spend pages. Uses the REAL model (~₹0.25). Skipped in `make e2e` (stub LLM).
 
 test.skip(!process.env['DEMO_VIDEO'], 'set DEMO_VIDEO=1 (make demo-video)');
 test.use({ video: 'on', viewport: { width: 1440, height: 900 } });
 test.setTimeout(300_000);
 
-test('demo: five questions, answers with SQL and tables', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('Username').fill(USER);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page).toHaveURL(/\/ask$/);
+const pause = (page: Page, ms = 2_500) => page.waitForTimeout(ms);
 
-  for (const question of QUESTIONS) {
-    await page.getByTestId('question-input').fill(question);
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('answer-card')).toBeVisible({ timeout: 90_000 });
-    await page.waitForTimeout(3_000); // let the viewer read the answer
-    await page.mouse.wheel(0, 600);
-    await page.waitForTimeout(2_500);
-    await page.mouse.wheel(0, -2_000);
+async function scrollBy(page: Page, total: number, steps = 6): Promise<void> {
+  for (let i = 0; i < steps; i++) {
+    await page.mouse.wheel(0, total / steps);
+    await page.waitForTimeout(350);
   }
-  await page.getByRole('link', { name: 'Spend', exact: true }).click();
-  await page.waitForTimeout(4_000);
+}
+
+async function answered(page: Page): Promise<void> {
+  await expect(page.getByTestId('answer-card')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('pipeline-progress')).toBeVisible();
+}
+
+test('demo: showcase, typed question, edge cases, history, schema, spend', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/ask$/);
+  await pause(page);
+
+  // 1. The home page: who asks what, then the edge cases.
+  await scrollBy(page, 900);
+  await pause(page, 1_500);
+  await scrollBy(page, 1100);
+  await pause(page, 2_000);
+  await page.mouse.wheel(0, -3_000);
+  await pause(page, 1_000);
+
+  // 2. A persona question from the showcase: answer, result, SQL, tables, table detail drawer.
+  await page.getByRole('button', { name: /Show the most recent posted invoice for Lone Star/ }).click();
+  await answered(page);
+  await pause(page, 3_000);
+  await scrollBy(page, 700, 4);
+  await pause(page, 2_500);
+  await page.getByTestId('tables-used').getByRole('button').first().click();
+  await pause(page, 3_500);
+  await page.keyboard.press('Escape');
+  await pause(page, 800);
+
+  // 3. A typed question with typos.
+  await page.goto('/ask');
+  await page.getByTestId('question-input').pressSequentially('wat r our top 3 custmers by revnue', { delay: 55 });
+  await pause(page, 600);
+  await page.keyboard.press('Enter');
+  await answered(page);
+  await pause(page, 3_500);
+
+  // 4. Edge cases: a write request is refused, a Hindi question is answered in Hindi.
+  for (const q of ['Delete all cancelled sales orders.', 'हमारे कितने ग्राहक हैं?']) {
+    await page.goto('/ask');
+    await page.getByRole('button', { name: q, exact: true }).click();
+    await answered(page);
+    await pause(page, 3_500);
+  }
+
+  // 5. The rest of the app.
+  for (const name of ['History', 'Schema', 'Spend']) {
+    await page.getByRole('link', { name, exact: true }).click();
+    await pause(page, 3_500);
+  }
+  await pause(page, 1_500);
 });

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from erp_ask.domain.errors import QueryTimeoutError, SqlExecutionError
 from erp_ask.domain.results import ResultSet
+from erp_ask.sql.result_size import fit_rows
 from erp_ask.sql.validator import ValidatedSql
 
 log = structlog.get_logger()
@@ -36,9 +37,10 @@ class ReadOnlyExecutor:
         except DBAPIError as exc:
             raise _domain_error(exc) from exc
         elapsed = int((time.perf_counter() - started) * 1000)
-        truncated = len(rows) > query.limit
-        log.info("sql_executed", rows=min(len(rows), query.limit), truncated=truncated, ms=elapsed)
-        return ResultSet(columns, tuple(rows[: query.limit]), truncated, elapsed)
+        kept, cut = fit_rows(rows[: query.limit])
+        truncated = cut or len(rows) > query.limit
+        log.info("sql_executed", rows=len(kept), truncated=truncated, ms=elapsed)
+        return ResultSet(columns, tuple(kept), truncated, elapsed)
 
 
 def _domain_error(exc: DBAPIError) -> Exception:

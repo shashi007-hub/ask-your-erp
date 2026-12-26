@@ -7,6 +7,7 @@ from fastapi import Depends, Header, Request
 from erp_ask.auth.csrf import check_csrf
 from erp_ask.auth.service import Principal
 from erp_ask.container import Container
+from erp_ask.domain.errors import ForbiddenError
 from erp_ask.services.health import HealthService
 
 SESSION_COOKIE = "session"
@@ -46,3 +47,17 @@ async def csrf_protected(
 
 
 CsrfPrincipalDep = Annotated[Principal, Depends(csrf_protected)]
+
+
+def require_admin(principal: PrincipalDep) -> Principal:
+    if not principal.user.is_admin:
+        raise ForbiddenError("Only an admin can do this.")
+    return principal
+
+
+async def admin_csrf_protected(principal: CsrfPrincipalDep) -> Principal:
+    return require_admin(principal)
+
+
+AdminDep = Annotated[Principal, Depends(require_admin)]
+AdminCsrfDep = Annotated[Principal, Depends(admin_csrf_protected)]

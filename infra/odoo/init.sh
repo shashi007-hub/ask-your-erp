@@ -5,7 +5,7 @@ set -eu
 
 DB="${ERP_DB_NAME:-odoo}"
 MODULES="purchase,stock,sale_management,account"
-export PGHOST=odoo-db PGUSER="$ERP_DB_ADMIN_USER" PGPASSWORD="$ERP_DB_ADMIN_PASSWORD"
+export PGHOST="${ERP_DB_HOST:-odoo-db}" PGUSER="$ERP_DB_ADMIN_USER" PGPASSWORD="$ERP_DB_ADMIN_PASSWORD"
 
 installed=$(psql -d "$DB" -tAc \
   "SELECT count(*) FROM ir_module_module
@@ -16,7 +16,7 @@ if [ "$installed" = "4" ]; then
   echo "odoo-init: modules already installed, skipping"
 else
   echo "odoo-init: installing $MODULES with demo data (takes a few minutes)"
-  odoo --db_host=odoo-db --db_user="$ERP_DB_ADMIN_USER" --db_password="$ERP_DB_ADMIN_PASSWORD" \
+  odoo --db_host="$PGHOST" --db_user="$ERP_DB_ADMIN_USER" --db_password="$ERP_DB_ADMIN_PASSWORD" \
     -d "$DB" -i "$MODULES" --with-demo --stop-after-init --no-http
 fi
 

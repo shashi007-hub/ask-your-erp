@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideSparkles } from '@lucide/angular';
 
 import { AuthStore } from '../../core/auth/auth.store';
@@ -18,7 +18,7 @@ function loginError(err: unknown): string {
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormsModule, Button, Input, LucideSparkles],
+  imports: [FormsModule, RouterLink, Button, Input, LucideSparkles],
   templateUrl: './login.page.html',
 })
 export class LoginPage {

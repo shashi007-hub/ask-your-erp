@@ -37,6 +37,6 @@ def metered_client(
         inner,
         PriceBook.load(settings.pricing_config),
         calls,
-        BudgetGuard(budget, calls, clock),
+        BudgetGuard(budget, calls, clock, settings.daily_budget_inr),
         clock,
     )

@@ -1,9 +1,11 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Row, insert, select
+from sqlalchemy import Row, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from erp_ask.domain.models import User, UserCredentials
+from erp_ask.domain.models import GUEST_PREFIX, User, UserCredentials
+from erp_ask.persistence.question_tables import feedback, questions
 from erp_ask.persistence.tables import users
 
 
@@ -35,3 +37,20 @@ class SqlUserRepository:
         }
         async with self._engine.begin() as conn:
             await conn.execute(insert(users).values(values))
+
+    async def update(self, user: User, password_hash: str) -> None:
+        stmt = update(users).where(users.c.id == user.id)
+        async with self._engine.begin() as conn:
+            await conn.execute(stmt.values(is_admin=user.is_admin, password_hash=password_hash))
+
+    async def delete_guests_before(self, cutoff: datetime) -> int:
+        """Delete old guests with their questions, feedback and sessions. Spend rows stay."""
+        old = select(users.c.id).where(
+            users.c.username.startswith(GUEST_PREFIX, autoescape=True),
+            users.c.is_admin.is_(False),
+            users.c.created_at < cutoff,
+        )
+        async with self._engine.begin() as conn:
+            await conn.execute(delete(feedback).where(feedback.c.user_id.in_(old)))
+            await conn.execute(delete(questions).where(questions.c.user_id.in_(old)))
+            return (await conn.execute(delete(users).where(users.c.id.in_(old)))).rowcount

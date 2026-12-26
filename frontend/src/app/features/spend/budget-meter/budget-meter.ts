@@ -17,6 +17,7 @@ import { Meter } from '../../../ui/meter/meter';
 export class BudgetMeter {
   protected readonly money = inject(CurrencyStore);
   readonly summary = input<UsageSummary | null>(null);
+  readonly canEdit = input(false); // the backend allows admins only
   readonly save = output<Budget>();
 
   protected readonly editing = signal(false);

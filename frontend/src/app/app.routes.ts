@@ -1,19 +1,25 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, guestGuard } from './core/auth/auth.guard';
+import { ownerLoginGuard, sessionGuard } from './core/auth/auth.guard';
 import { AppShell } from './layout/app-shell/app-shell';
 
 export const routes: Routes = [
   {
     path: 'login',
-    canActivate: [guestGuard],
+    canActivate: [ownerLoginGuard],
     title: 'Log in · Ask Your ERP',
     loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
   },
   {
+    path: 'unavailable',
+    title: 'Ask Your ERP',
+    loadComponent: () =>
+      import('./features/unavailable/unavailable.page').then((m) => m.UnavailablePage),
+  },
+  {
     path: '',
     component: AppShell,
-    canActivate: [authGuard],
+    canActivate: [sessionGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'ask' },
       {

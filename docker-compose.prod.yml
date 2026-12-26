@@ -1,0 +1,126 @@
+# Public deployment on one small server (docs/10-deployment.md). Settings: .env.prod, made by
+# infra/prod/new-env.sh. Start: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+#   internet -> web (Caddy, 80/443) -> backend -> app-db, odoo-db (network "data": no internet)
+#
+# Only `web` publishes ports. Odoo's own web server is not deployed: its image only loads demo data.
+name: erp-ask-prod
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  web:
+    <<: *hardened
+    build: { context: ./frontend, dockerfile: Dockerfile.prod }
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env.prod}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy-data:/data # HTTPS certificates; keep it, new certificates are rate limited
+    networks: [edge]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 256m
+    depends_on:
+      backend: { condition: service_healthy }
+
+  backend:
+    <<: *hardened
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      # APP_ENV=production comes from the image: it refuses to start with unsafe values.
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      COOKIE_SECURE: "true"
+      FRONTEND_ORIGIN: https://${SITE_ADDRESS}
+      FORWARDED_ALLOW_IPS: 172.30.0.0/24 # network "edge": trust Caddy to name the visitor's IP
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ERP_DB_HOST: odoo-db
+      ERP_DB_READONLY_PASSWORD: ${ERP_DB_READONLY_PASSWORD:?}
+      APP_DATABASE_URL: postgresql+psycopg://app:${APP_DB_PASSWORD:?}@app-db:5432/app
+      LLM_PROVIDER: ${LLM_PROVIDER:-sarvam}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      MONTHLY_BUDGET_INR: ${MONTHLY_BUDGET_INR:-500}
+      DAILY_BUDGET_INR: ${DAILY_BUDGET_INR:-50}
+      QUESTIONS_PER_DAY_PER_IP: ${QUESTIONS_PER_DAY_PER_IP:-30}
+    volumes:
+      - model-cache:/home/app/.cache/huggingface # bge-m3 (~2.3 GB) downloads once
+    networks: [edge, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: ${BACKEND_MEMORY:-5g}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      retries: 30
+    depends_on:
+      app-db: { condition: service_healthy }
+      odoo-init: { condition: service_completed_successfully }
+
+  app-db:
+    <<: *hardened
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?}
+    volumes:
+      - app-db-data:/var/lib/postgresql/data
+    networks: [data]
+    mem_limit: 512m
+    healthcheck: &pg-health
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+
+  odoo-db:
+    <<: *hardened
+    image: postgres:17
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${ERP_DB_ADMIN_PASSWORD:?}
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+    networks: [data]
+    mem_limit: 1g
+    healthcheck: *pg-health
+
+  # One-shot: installs the Odoo demo data (first start, ~5 min) and applies the read-only role.
+  odoo-init:
+    image: odoo:20.0-20261203
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["sh", "/init/init.sh"]
+    environment:
+      ERP_DB_NAME: odoo
+      ERP_DB_ADMIN_USER: odoo
+      ERP_DB_ADMIN_PASSWORD: ${ERP_DB_ADMIN_PASSWORD:?}
+      ERP_DB_READONLY_USER: erp_reader
+      ERP_DB_READONLY_PASSWORD: ${ERP_DB_READONLY_PASSWORD:?}
+    volumes:
+      - ./infra/odoo/init.sh:/init/init.sh:ro
+      - ./infra/sql/erp_reader.sql:/init/erp_reader.sql:ro
+      - odoo-data:/var/lib/odoo
+    networks: [data]
+    depends_on:
+      odoo-db: { condition: service_healthy }
+
+networks:
+  edge:
+    ipam: { config: [{ subnet: 172.30.0.0/24 }] }
+  data:
+    internal: true
+
+volumes:
+  caddy-data:
+  model-cache:
+  app-db-data:
+  odoo-db-data:
+  odoo-data:

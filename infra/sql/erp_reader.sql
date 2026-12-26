@@ -53,3 +53,8 @@ GROUP BY c.table_name \gexec
 -- Second layer: every transaction is read-only and time-boxed
 ALTER ROLE :"reader_user" SET default_transaction_read_only = on;
 ALTER ROLE :"reader_user" SET statement_timeout = '10s';
+ALTER ROLE :"reader_user" SET idle_in_transaction_session_timeout = '30s';
+ALTER ROLE :"reader_user" CONNECTION LIMIT 60;
+-- One bad join must not fill the disk. Only a real superuser may set this (not the RDS admin).
+SELECT format('ALTER ROLE %I SET temp_file_limit = %L', :'reader_user', '2GB')
+WHERE (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) \gexec

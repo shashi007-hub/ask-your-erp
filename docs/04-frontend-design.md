@@ -63,7 +63,8 @@ templates ≤ ~120 lines — split into children otherwise.
 
 | Route | Page | Key components |
 | --- | --- | --- |
-| `/login` | Login | centered card, demo credentials hint, error toast |
+| `/login` | Login | for the owner only, not linked; visitors become guests automatically |
+| `/unavailable` | Session ended or demo busy | one button to start again |
 | `/ask` | Ask (default) | question-composer, pipeline-progress, answer-card, result-table, sql-panel, tables-used, why-tables-drawer, feedback-bar |
 | `/history` | History | searchable list, status badges, cost per question, re-run |
 | `/schema` | Schema explorer | table cards grid with search; drawer with columns, description, relations |
@@ -86,9 +87,9 @@ red at 100 %. It refreshes after each answered question.
 ## 6. Auth
 
 - `auth.store.ts` holds `user` signal; `GET /api/auth/me` on app start.
-- `auth.guard.ts` protects all routes except `/login`.
+- `auth.guard.ts` starts a guest session for new visitors on every route.
 - `csrf.interceptor.ts` copies the `csrf_token` cookie into `X-CSRF-Token` on POST/PUT/DELETE.
-- `unauthorized.interceptor.ts` redirects to `/login` on 401.
+- `unauthorized.interceptor.ts` goes to `/unavailable` on 401.
 - Dev: `proxy.conf.json` maps `/api` → `http://backend:8000` so cookies are same-origin.
 
 ## 7. Accessibility

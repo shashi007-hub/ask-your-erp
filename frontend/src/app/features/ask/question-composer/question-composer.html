@@ -17,13 +17,13 @@
     data-testid="question-input"
   ></textarea>
   <div class="flex items-center justify-between gap-2 px-2 pb-1">
-    <p class="text-xs text-muted">
+    <p class="hidden text-xs text-muted md:block">
       <ui-kbd>⌘K</ui-kbd> to focus · <ui-kbd>Enter</ui-kbd> to ask ·
       <ui-kbd>Shift+Enter</ui-kbd> new line
     </p>
     <button
       type="submit"
-      class="grid size-9 place-items-center rounded-full bg-brand text-white shadow-lift transition-opacity disabled:opacity-40"
+      class="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white shadow-lift transition-opacity disabled:opacity-40"
       [disabled]="busy() || text().trim().length < 3"
       aria-label="Ask"
       data-testid="ask-button"

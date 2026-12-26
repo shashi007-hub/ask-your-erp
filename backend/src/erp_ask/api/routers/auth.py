@@ -1,7 +1,8 @@
-"""/api/auth: login (rate limited, no CSRF — there is no session yet), logout, me."""
+"""/api/auth: guest entry and login (rate limited, no CSRF: no session yet), logout, me."""
 
 from fastapi import APIRouter, Request, Response
 
+from erp_ask.api.client_ip import client_key
 from erp_ask.api.deps import (
     CSRF_COOKIE,
     SESSION_COOKIE,
@@ -10,6 +11,7 @@ from erp_ask.api.deps import (
     PrincipalDep,
 )
 from erp_ask.api.schemas.auth import LoginRequest, UserOut
+from erp_ask.auth.service import LoginResult
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -18,29 +20,18 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 async def login(
     body: LoginRequest, request: Request, response: Response, container: ContainerDep
 ) -> UserOut:
-    container.login_limiter.hit(request.client.host if request.client else "unknown")
+    container.login_limiter.hit(client_key(request))
     result = await container.auth.login(body.username, body.password)
-    secure = container.settings.cookie_secure
-    max_age = container.settings.session_ttl_minutes * 60
-    response.set_cookie(
-        SESSION_COOKIE,
-        result.session_token,
-        max_age=max_age,
-        httponly=True,
-        secure=secure,
-        samesite="lax",
-        path="/",
-    )
-    # Readable by the frontend so it can echo it in X-CSRF-Token.
-    response.set_cookie(
-        CSRF_COOKIE,
-        result.csrf_token,
-        max_age=max_age,
-        httponly=False,
-        secure=secure,
-        samesite="lax",
-        path="/",
-    )
+    _set_cookies(response, result, container.settings.cookie_secure)
+    return UserOut.of(result.user)
+
+
+@router.post("/guest")
+async def guest(request: Request, response: Response, container: ContainerDep) -> UserOut:
+    """A private guest account for a visitor; the app calls this instead of showing a login."""
+    container.guest_limiter.hit(client_key(request))
+    result = await container.guests.enter()
+    _set_cookies(response, result, container.settings.cookie_secure)
     return UserOut.of(result.user)
 
 
@@ -56,3 +47,15 @@ async def logout(principal: CsrfPrincipalDep, container: ContainerDep) -> Respon
 @router.get("/me")
 async def me(principal: PrincipalDep) -> UserOut:
     return UserOut.of(principal.user)
+
+
+def _set_cookies(response: Response, result: LoginResult, secure: bool) -> None:
+    # The CSRF cookie is readable by the frontend so it can echo it in X-CSRF-Token.
+    for name, value, httponly in (
+        (SESSION_COOKIE, result.session_token, True),
+        (CSRF_COOKIE, result.csrf_token, False),
+    ):
+        response.set_cookie(
+            name, value, max_age=result.max_age_s, httponly=httponly, secure=secure,
+            samesite="lax", path="/",
+        )  # fmt: skip

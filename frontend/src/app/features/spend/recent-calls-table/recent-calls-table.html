@@ -1,9 +1,9 @@
 <ui-card heading="Recent calls">
-  <div cardAction class="flex gap-2">
+  <div cardAction class="flex min-w-0 flex-wrap justify-end gap-2">
     <label class="sr-only" for="filter-model">Filter by model</label>
     <select
       id="filter-model"
-      class="h-8 rounded-[var(--radius)] border border-border bg-surface px-2 text-xs"
+      class="h-8 max-w-40 rounded-[var(--radius)] border border-border bg-surface px-2 text-xs"
       [ngModel]="filters().model"
       (ngModelChange)="setFilter('model', $event)"
     >
@@ -15,7 +15,7 @@
     <label class="sr-only" for="filter-step">Filter by step</label>
     <select
       id="filter-step"
-      class="h-8 rounded-[var(--radius)] border border-border bg-surface px-2 text-xs"
+      class="h-8 max-w-40 rounded-[var(--radius)] border border-border bg-surface px-2 text-xs"
       [ngModel]="filters().step"
       (ngModelChange)="setFilter('step', $event)"
     >

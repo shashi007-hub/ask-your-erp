@@ -86,7 +86,8 @@ make up                   # Odoo + demo data (first run ~3–5 min), both DBs, b
 make index                # describe + embed the schema (once; a few ₹ of LLM calls)
 ```
 
-Open http://localhost:4200 and log in as `demo` with `DEMO_PASSWORD` from `.env`.
+Open http://localhost:4200 (no login needed). To change the budget, log in at `/login` as `demo`
+with `DEMO_PASSWORD` from `.env`. To host it publicly, see [docs/10-deployment.md](docs/10-deployment.md).
 No API key? Set `LLM_PROVIDER=stub` to click through the UI with scripted answers.
 
 | Command | What it does |

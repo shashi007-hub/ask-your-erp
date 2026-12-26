@@ -1,0 +1,62 @@
+name: terraform
+
+# Pull request touching infra/terraform -> `plan` posted on the PR.
+# Merge to main -> `apply`, behind the "infrastructure" environment's approval.
+#
+# Manual only: the live site runs on one small server (docs/10-deployment.md), not on AWS. To use it, restore:
+#   pull_request: { paths: ["infra/terraform/**"] }
+#   push: { branches: [main], paths: ["infra/terraform/**"] }
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+defaults:
+  run:
+    working-directory: infra/terraform
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_TERRAFORM_ROLE_ARN }} # broader than the deploy role: can create IAM/EC2
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate
+      - id: plan
+        run: terraform plan -input=false -no-color -out=tfplan
+        env:
+          TF_VAR_hosted_zone_id: ${{ vars.HOSTED_ZONE_ID }}
+          TF_VAR_github_repo: ${{ github.repository }}
+          TF_VAR_domain: ${{ vars.DOMAIN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: infra/terraform/tfplan
+
+  apply:
+    needs: plan
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: infrastructure # configure required reviewers: a human approves every apply
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: infra/terraform
+      - run: terraform init -input=false
+      - run: terraform apply -input=false tfplan # applies exactly the plan that was reviewed

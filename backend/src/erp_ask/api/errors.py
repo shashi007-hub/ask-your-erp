@@ -16,6 +16,7 @@ STATUS_BY_CODE: dict[str, int] = {
     "not_found": 404,
     "index_not_ready": 409,
     "index_job_running": 409,
+    "payload_too_large": 413,
     "forbidden": 403,
     "unsafe_sql": 422,
     "rate_limited": 429,
