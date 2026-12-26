@@ -1,6 +1,6 @@
 # 10 — Deployment
 
-Two setups. **Use the small server**: it costs €0–10 a month. The AWS design further down is a sketch of how the
+Two setups. **Use the small server**: it costs about €6–10 a month. The AWS design further down is a sketch of how the
 same app would run at company scale; it was never applied.
 
 ## Small server (`docker-compose.prod.yml`)
@@ -13,28 +13,99 @@ visitor --https--> web (Caddy: Angular files, /api proxy) --> backend --> app-db
 Visitors need no login: each gets a private guest account that is deleted, with its questions, after about 7 days.
 The owner logs in at `/login` as `admin` to change the budget.
 
-**You need:** a server with 2 cores and 8 GB RAM (a local trial used 1–2 GB plus the 2.3 GB model file; 4 GB may do but is untested) such as Oracle Always Free Arm (12 GB) or Hetzner CX33/CAX21, Ubuntu, and a
-domain or free subdomain with an A record for the server's IPv4 address. Do not add an AAAA (IPv6) record: Docker
-hides IPv6 visitors' addresses, so they would all share one rate limit.
+**You need:** an Ubuntu 24.04 server with 8 GB RAM, and a domain or free subdomain with an A record for its IPv4
+address. Do not add an AAAA (IPv6) record: Docker hides IPv6 visitors' addresses, so they would all share one rate
+limit. The steps use Contabo; any provider that gives you SSH access works the same way.
 
-1. Allow inbound TCP 80 and 443 only, plus 22 for SSH. On Oracle do this in the subnet's security list **and** in the
-   server's own iptables, which blocks 80/443 by default. Use SSH keys, not passwords.
-2. Install Docker, then clone this repository.
-3. `infra/prod/new-env.sh erp.example.com` writes `.env.prod` with random secrets. Add your `SARVAM_API_KEY`.
-4. `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build`. The first start loads the Odoo
-   demo data and downloads the embedding model, so allow 10–20 minutes.
-5. Load the schema index. Copy the finished one from your own machine (free, seconds): run `make cards-export` there,
-   `scp infra/snapshots/cards.sql.gz` to the same folder on the server, then on the server:
-   `gunzip -c infra/snapshots/cards.sql.gz | docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T app-db psql -U app -d app`
-   `docker compose -f docker-compose.prod.yml --env-file .env.prod restart backend`
-   Or build it on the server with `... exec backend python -m erp_ask.indexing.cli` (about ₹3.50 of LLM calls, and slow
-   on two cores).
-6. Check `https://<domain>/api/health` shows `"status":"ok"` and `"index":true`.
+### 1. Server (Contabo)
+
+1. Order **Cloud VPS 4** (4 cores, 8 GB): about €6–7 a month on a 1-month term plus a setup fee of about €2, less on
+   a longer term (December 2026, check the order page). Image: **Ubuntu 24.04**, without a control panel.
+2. If the order form offers it, add your computer's public key (`cat ~/.ssh/id_ed25519.pub`). Otherwise choose a long
+   random password.
+3. Contabo emails the IP address. The user is `root`, unless the control panel shows another default user.
+4. If you chose a password, copy your key over; `setup-server.sh` turns passwords off:
+   `ssh-copy-id -i ~/.ssh/id_ed25519.pub root@<ip>`
+
+### 2. Domain
+
+Point an A record at the server's IP. Free option: a subdomain from https://www.duckdns.org.
+
+### 3. Set up the server
+
+On your own computer, make a key only for deployments, and print its public half:
+
+```bash
+ssh-keygen -t ed25519 -N '' -C deploy -f ~/.ssh/ask-erp-deploy && cat ~/.ssh/ask-erp-deploy.pub
+```
+
+On the server (`ssh root@<ip>`):
+
+```bash
+apt-get update && apt-get install -y git
+git clone https://github.com/shashi007-hub/ask-your-erp.git /opt/ask-your-erp && cd /opt/ask-your-erp
+infra/prod/setup-server.sh "<the public key printed above>"
+```
+
+The script installs Docker, turns off password logins and creates the user `deploy`, whose key can run
+`infra/prod/deploy.sh` and nothing else. Check in a second window that you can still log in. Then:
+
+```bash
+su - deploy
+cd /opt/ask-your-erp
+infra/prod/new-env.sh erp.example.com
+nano .env.prod        # put your key in SARVAM_API_KEY
+infra/prod/deploy.sh
+```
+
+The first start builds everything, loads the Odoo demo data and downloads the embedding model: allow 15–30 minutes.
+Keep a copy of `.env.prod` in your password manager.
+
+### 4. Load the schema index (once)
+
+On your own computer, from the repository:
+
+```bash
+make cards-export
+scp infra/snapshots/cards.sql.gz root@<ip>:/tmp/
+```
+
+On the server, as `deploy` in `/opt/ask-your-erp`:
+
+```bash
+gunzip -c /tmp/cards.sql.gz | docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T app-db psql -U app -d app
+docker compose -f docker-compose.prod.yml --env-file .env.prod restart backend
+```
+
+After about a minute, the Schema page on your site should say **522 cards**. (`"index":true` in `/api/health` only means
+the backend is ready; it is also true without cards.)
+
+### 5. Deploy on every push to main
+
+`.github/workflows/deploy-server.yml` runs after `ci` passes on `main`. It is skipped until `DEPLOY_HOST` is set. On
+your own computer, from the repository, after you have logged in to the server once:
+
+```bash
+gh api -X PUT repos/{owner}/{repo}/environments/production -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api repos/{owner}/{repo}/environments/production/deployment-branch-policies -f name=main
+gh secret set DEPLOY_SSH_KEY --env production < ~/.ssh/ask-erp-deploy
+ssh-keygen -F <ip> | grep -v '^#' | gh secret set DEPLOY_KNOWN_HOSTS --env production
+gh variable set DEPLOY_SITE --body erp.example.com
+gh variable set DEPLOY_HOST --body <ip>
+gh workflow run deploy-server
+```
+
+- The first two commands make the key available to runs on `main` only.
+- If the new version does not start, the server goes back to the previous one and the run fails. Database migrations
+  are not undone, so keep them compatible with the version before.
+- The site is down while the containers restart: about 15 seconds in a local test, longer on slower cores.
+- A deployment finishes on the server even if the connection from GitHub drops.
+- `.env.prod` stays on the server: GitHub never sees the Sarvam key or the passwords.
 
 **Spend limits** are in `.env.prod`: `DAILY_BUDGET_INR` (hard cap, read at start) and `QUESTIONS_PER_DAY_PER_IP`.
 `MONTHLY_BUDGET_INR` only sets the first value; change it later on the Spend page. Set a limit at the LLM provider too, if it has one.
 
-**Update:** `git pull`, then step 4 again. **Do not** run `down -v`: it deletes the databases and certificates.
+**Update by hand:** `infra/prod/deploy.sh` on the server, as `deploy`. **After changing `.env.prod`:** the same command. **Do not** run `down -v`: it deletes the databases and certificates.
 The local `docker-compose.yml` is for development only; never start it on a server.
 
 ## AWS design (sketch)

@@ -1,4 +1,4 @@
-name: deploy
+name: deploy-aws (not used)
 
 # Push to main -> CI green -> build 2 images -> push to ECR -> roll them out on ECS Fargate.
 # One-time setup: docs/10-deployment.md.

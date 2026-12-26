@@ -1,0 +1,49 @@
+name: deploy-server
+
+# ci passed on main -> the small server (docs/10-deployment.md) updates itself to that commit.
+# The SSH key can only run infra/prod/deploy.sh. Skipped until the variable DEPLOY_HOST is set.
+on:
+  workflow_run:
+    workflows: [ci]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # ci also runs for pull requests, and a fork's branch can be called "main": only accept our own pushes.
+    if: >-
+      vars.DEPLOY_HOST != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: production
+      url: https://${{ vars.DEPLOY_SITE }}
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      SITE: ${{ vars.DEPLOY_SITE }}
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Update the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 "deploy@$HOST" "$COMMIT"
+      - name: Check the public site
+        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -m 15 "https://$SITE/api/health"
