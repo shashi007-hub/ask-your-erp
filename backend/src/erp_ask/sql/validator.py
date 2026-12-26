@@ -64,7 +64,10 @@ def validate(sql: str, policy: SqlPolicy) -> ValidatedSql:
     if policy.allowed_tables is not None:
         outside = [t for t in tables if t not in policy.allowed_tables]
         if outside:
-            raise UnsafeSqlError(f"Tables not in the given schema: {', '.join(outside)}")
+            cased = {t.lower(): t for t in policy.allowed_tables}
+            hint = 'write it "{}", in quotes'
+            named = [f"{t} ({hint.format(cased[t])})" if t in cased else t for t in outside]
+            raise UnsafeSqlError(f"Tables not in the given schema: {', '.join(named)}")
     limit, capped = _enforce_limit(root, policy.max_rows)
     sql_text = root.sql(dialect=policy.dialect)
     return ValidatedSql(sql=sql_text, tables=tables, limit=limit, capped=capped)
@@ -104,17 +107,19 @@ def _check_tables(root: exp.Expr, allowed: frozenset[str]) -> tuple[str, ...]:
     cte_names = {cte.alias_or_name.lower() for cte in root.find_all(exp.CTE)}
     tables: list[str] = []
     for table in root.find_all(exp.Table):
-        name = table.name.lower()
+        # Postgres: a quoted name keeps its case ("DataFlow"), an unquoted one folds to lower case
+        quoted = isinstance(table.this, exp.Identifier) and table.this.quoted
+        name = table.name if quoted else table.name.lower()
         schema = table.db.lower()
         if not name:  # table-valued function, e.g. FROM generate_series(...)
             continue
         if table.catalog:
             raise UnsafeSqlError("Cross-database references are not allowed")
-        if schema in DENIED_SCHEMAS or name.startswith("pg_"):
+        if schema in DENIED_SCHEMAS or name.lower().startswith("pg_"):
             raise UnsafeSqlError(f"System catalog access is not allowed: {table.sql()}")
         if schema and schema not in allowed:
             raise UnsafeSqlError(f"Schema not allowed: {schema}")
-        if not schema and name in cte_names:
+        if not schema and name.lower() in cte_names:
             continue
         if name not in tables:
             tables.append(name)

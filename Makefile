@@ -1,4 +1,4 @@
-.PHONY: bird-load bird-eval up down logs ps lint test e2e backend-install frontend-install erp-snapshot erp-restore migrate \
+.PHONY: bird-load bird-eval lsb-load lsb-eval up down logs ps lint test e2e backend-install frontend-install erp-snapshot erp-restore migrate \
 	test-integration spike-usage api-gen eval eval-compare index \
 	reranker-gguf reranker-gpu charts site site-usage site-serve
 
@@ -66,7 +66,7 @@ e2e:           ## Playwright against the compose stack, backend on the stub LLM;
 	  $(FRONTEND) npx playwright test; status=$$?; \
 	  cd .. && docker compose up -d --wait --force-recreate backend >/dev/null; exit $$status
 
-demo-video:    ## record five real questions (real LLM, ~₹0.25) -> frontend/test-results/**/video.webm
+demo-video:    ## record the showcase tour (real LLM, ~₹0.25) -> frontend/test-results/**/video.webm
 	export DEMO_VIDEO=1 DEMO_PASSWORD=$(call ENV_VALUE,DEMO_PASSWORD) \
 	  E2E_BASE_URL=http://localhost:$${FRONTEND_PORT:-$(call ENV_VALUE,FRONTEND_PORT)} && \
 	  $(FRONTEND) npx playwright test e2e/demo.spec.ts
@@ -107,11 +107,20 @@ site-usage:    ## snapshot app cost/latency aggregates + Odoo table names -> eva
 
 bird-load:     ## BIRD Mini-Dev: 11 databases into odoo-db (read-only role) + one app DB each
 	eval/bird/load_dbs.sh && eval/bird/make_app_dbs.sh
-	docker compose exec backend python -m erp_ask.eval.bird.cli gold
+	docker compose exec backend python -m erp_ask.eval.bird.cli gold --release 2024
 
 bird-eval:     ## BIRD Mini-Dev end to end (real LLM, ~₹50): app vs whole schema, hints on/off
-	docker compose exec backend python -m erp_ask.eval.bird.cli run --concurrency 4
-	$(BACKEND) uv run python -m erp_ask.eval.bird.report
+	docker compose exec backend python -m erp_ask.eval.bird.cli run --release 2024 --concurrency 2
+	$(BACKEND) uv run python -m erp_ask.eval.bird.report --release 2024
+
+lsb-load:      ## LiveSQLBench-large: 18 databases into odoo-db (read-only role) + one app DB each, blind cards
+	eval/livesqlbench/load_dbs.sh && eval/livesqlbench/make_app_dbs.sh
+	docker compose exec backend python -m erp_ask.eval.livesqlbench.cli index
+
+lsb-eval:      ## LiveSQLBench-large read-only tasks end to end (needs the emailed gold SQL in eval/data/external/livesqlbench-large/gt/)
+	docker compose exec backend python -m erp_ask.eval.livesqlbench.cli gold
+	docker compose exec backend python -m erp_ask.eval.livesqlbench.cli run --concurrency 2
+	$(BACKEND) uv run python -m erp_ask.eval.livesqlbench.report
 
 site:          ## eval/results -> site/data.json for the companion site (files only, no LLM)
 	$(BACKEND) uv run python -m erp_ask.eval.site_data

@@ -179,3 +179,12 @@ def test_restricts_to_the_tables_the_model_was_given() -> None:
     validate("WITH s AS (SELECT * FROM sale_order) SELECT * FROM s", policy)
     with pytest.raises(UnsafeSqlError, match="res_partner"):
         validate("SELECT * FROM sale_order o JOIN res_partner p ON p.id = o.partner_id", policy)
+
+
+def test_table_names_follow_postgres_case_rules() -> None:
+    policy = SqlPolicy(max_rows=100, allowed_tables=frozenset({"DataFlow"}))
+    assert validate('SELECT * FROM "DataFlow"', policy).tables == ("DataFlow",)
+    with pytest.raises(UnsafeSqlError, match='write it "DataFlow", in quotes'):
+        validate("SELECT * FROM DataFlow", policy)  # Postgres folds this to dataflow
+    with pytest.raises(UnsafeSqlError, match="System catalog"):
+        validate('SELECT * FROM "PG_Class"', POLICY)

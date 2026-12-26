@@ -3,13 +3,20 @@
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import sqlglot
 from sqlglot import exp
 
 from erp_ask.settings import REPO_ROOT
 
-QUESTIONS = REPO_ROOT / "eval/data/external/bird-minidev/download/mini_dev_postgresql.jsonl"
+BIRD_DATA = REPO_ROOT / "eval/data/external/bird-minidev"
+# 2024: the original Mini-Dev (148 simple / 250 moderate / 102 challenging), used by BIRD's
+# published scores. 1024: a revised, much harder re-annotation (460 challenging), none published.
+RELEASES = {
+    "2024": BIRD_DATA / "unpacked/minidev/MINIDEV/mini_dev_postgresql.json",
+    "1024": BIRD_DATA / "download/mini_dev_postgresql.jsonl",
+}
 
 
 @dataclass(frozen=True)
@@ -36,13 +43,20 @@ def gold_tables(sql: str) -> tuple[str, ...]:
     return tuple(sorted(names - ctes))
 
 
-def load_bird(path: Path = QUESTIONS) -> list[BirdQuestion]:
-    questions = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        d = json.loads(line)
-        questions.append(
+def _records(path: Path) -> list[dict[str, Any]]:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".json":  # 2024 release: one JSON list
+        records: list[dict[str, Any]] = json.loads(text)
+        return records
+    return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def load_bird(release: str = "2024") -> list[BirdQuestion]:
+    """The 2024 file lists questions 137 and 138 twice (identical): each id is kept once."""
+    questions: dict[int, BirdQuestion] = {}
+    for d in _records(RELEASES[release]):
+        questions.setdefault(
+            int(d["question_id"]),
             BirdQuestion(
                 id=int(d["question_id"]),
                 db_id=d["db_id"],
@@ -51,6 +65,6 @@ def load_bird(path: Path = QUESTIONS) -> list[BirdQuestion]:
                 gold_sql=d["SQL"],
                 difficulty=d["difficulty"],
                 gold_tables=gold_tables(d["SQL"]),
-            )
+            ),
         )
-    return questions
+    return list(questions.values())

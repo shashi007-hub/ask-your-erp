@@ -1,0 +1,7 @@
+# LiveSQLBench-large baseline: every table of the database in the prompt (47-63 tables), plus the
+# same 3 knowledge-base rules as lsb_app. Same retries and SQL prompt: only table selection differs.
+retrieval: full_schema
+max_retries: 2
+restrict_tables: true
+rules: 3
+sql_prompt: generate_sql_generic

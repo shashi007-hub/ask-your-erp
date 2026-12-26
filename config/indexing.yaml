@@ -8,3 +8,9 @@ samples:
 describe:
   batch_size: 8               # tables per describe_schema call
   max_columns_in_prompt: 25
+# JSON columns declare no structure: their key paths are read from a sample of rows. Only key names
+# and value types are kept, never values; data-like keys (ids, free text) collapse to `*`.
+json_keys:
+  sample_rows: 200            # documents read per table
+  max_depth: 3                # key levels followed
+  max_paths: 60               # key paths kept per column

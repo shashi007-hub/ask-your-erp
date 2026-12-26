@@ -1,7 +1,14 @@
 """BIRD Mini-Dev scoring: strict (official) vs lenient comparison, gold tables, hint text."""
 
-from erp_ask.eval.bird.scoring import lenient_match, strict_match
-from erp_ask.eval.bird.suite import BirdQuestion, gold_tables
+import asyncio
+import json
+from pathlib import Path
+from uuid import uuid4
+
+from erp_ask.eval.bird.scoring import BirdScore, lenient_match, strict_match
+from erp_ask.eval.bird.suite import BirdQuestion, _records, gold_tables
+from erp_ask.eval.runner import ListSink
+from erp_ask.pipeline.events import PipelineEvent
 
 
 def test_strict_ignores_row_order_and_duplicates_like_bird() -> None:
@@ -29,4 +36,33 @@ def test_hint_is_appended_only_when_asked_and_present() -> None:
     q = BirdQuestion(1, "db", "How many?", "x = y", "SELECT 1", "simple", ())
     assert q.ask(False) == "How many?"
     assert q.ask(True) == "How many?\nHint: x = y"
-    assert BirdQuestion(2, "db", "How many?", " ", "SELECT 1", "simple", ()).ask(True) == "How many?"
+    assert (
+        BirdQuestion(2, "db", "How many?", " ", "SELECT 1", "simple", ()).ask(True) == "How many?"
+    )
+
+
+def _score(error_code: str | None) -> BirdScore:
+    return BirdScore(1, "db", "simple", "bird_app", False, "failed", False, False, False, False,
+                     0, 1, 0.0, 0, None, "x", error_code)  # fmt: skip
+
+
+def test_rate_limited_question_is_marked_for_rerun_not_scored() -> None:
+    sink = ListSink()
+    event = PipelineEvent("error", {"code": "llm_unavailable", "message": "busy (HTTP 429)"})
+    asyncio.run(sink.emit(uuid4(), event))
+    assert sink.error_code() == "llm_unavailable"
+    assert _score(sink.error_code()).provider_failed
+    assert not _score("sql_error").provider_failed
+
+
+def test_both_releases_file_formats_load(tmp_path: Path) -> None:
+    row = {
+        "question_id": 0,
+        "db_id": "d",
+        "question": "q",
+        "SQL": "SELECT 1",
+        "difficulty": "simple",
+    }
+    (tmp_path / "a.json").write_text(json.dumps([row]), encoding="utf-8")
+    (tmp_path / "b.jsonl").write_text(json.dumps(row) + "\n\n", encoding="utf-8")
+    assert _records(tmp_path / "a.json") == _records(tmp_path / "b.jsonl") == [row]

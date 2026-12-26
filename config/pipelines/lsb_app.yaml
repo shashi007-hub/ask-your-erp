@@ -1,0 +1,13 @@
+# LiveSQLBench-large: the app pipeline (full_llmrerank) on a database it has never seen, with the
+# database's knowledge base as its glossary (3 rules per question). No examples exist for it.
+retrieval: hybrid
+reranker: llm
+candidates: 40
+top_k: 15
+max_retries: 2
+restrict_tables: true
+join_expansion: true
+join_terminals: 5
+rules: 3
+fanout_check: true
+sql_prompt: generate_sql_generic

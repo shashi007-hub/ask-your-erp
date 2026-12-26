@@ -119,8 +119,15 @@ No API key? Set `LLM_PROVIDER=stub` to click through the UI with scripted answer
   ERP needs its own glossary.
 - **Contamination.** Models have seen Odoo's schema in training. The validator only allows tables
   that retrieval put in the prompt, so retrieval misses are not hidden by the model's memory.
-- **External benchmarks measure table retrieval only**, on 40-question reranker samples. An
-  end-to-end BIRD Mini-Dev runner exists (`backend/src/erp_ask/eval/bird/`) but the run is unfinished.
+- **External benchmarks, end to end.** BIRD Mini-Dev (2024, PostgreSQL, small schemas): the app
+  scores 54.9 % EX vs 56.2 % for the whole schema, both with hints, a tie within noise
+  (`eval/results/bird-minidev-2024.md`). LiveSQLBench-large (about 54 tables per database, data in
+  JSON, deliberately messy values): 13.9 % for the app vs 18.4 % for the whole schema, with the
+  knowledge base; the best published plain-model scores are about 34 %. There the app's reranker
+  keeps about 3 tables and the needed ones reach the prompt only 49 % of the time
+  (`eval/results/livesqlbench-large-e2e.md`).
+- **The retrieval figures above are not the app's own.** The 0.91 / 0.81 recall@10 use the
+  reranker's picks topped up to 10 tables from search, which the app pipeline does not do yet.
 - **Demo data is small**, so some aggregates are trivially small.
 
 ## Docs

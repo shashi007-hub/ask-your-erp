@@ -1,12 +1,16 @@
 """erp-bird: BIRD Mini-Dev end to end, one BIRD database at a time (docs/07-evaluation.md).
 
-  python -m erp_ask.eval.bird.cli gold                       # free: run every gold SQL once
+  python -m erp_ask.eval.bird.cli gold [--release 2024]      # free: run every gold SQL once
   python -m erp_ask.eval.bird.cli run --configs bird_app bird_full_schema [--hints both] [--db X]
+
+--release 2024 (default) is the original Mini-Dev with published scores; 1024 the harder revision.
 
 Per database: its own ERP database (bird_<db_id>, read-only role) and app database
 (bird_app_<db_id>); the index is built blind (generic describe prompt, no glossary, no
 examples). Real ₹: metered LLM.
-Results append to eval/results/bird/<config>__<hints|nohints>.jsonl; finished ids are skipped.
+Results append to eval/results/bird/minidev-<release>/<config>__<hints|nohints>.jsonl, one question
+at a time;
+finished ids are skipped, and questions the LLM provider failed (429, outage) are retried next run.
 """
 
 import argparse
@@ -15,17 +19,26 @@ import json
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
+from typing import TextIO
 
 from pydantic import SecretStr
 from sqlalchemy.engine import make_url
 
 from erp_ask.container import build_container
 from erp_ask.eval.bird.runner import GoldRows, gold_rows, run_many
-from erp_ask.eval.bird.suite import BirdQuestion, load_bird
+from erp_ask.eval.bird.scoring import BirdScore
+from erp_ask.eval.bird.suite import RELEASES, BirdQuestion, load_bird
 from erp_ask.eval.cli import load_config
 from erp_ask.settings import REPO_ROOT, Settings
 
-OUT = REPO_ROOT / "eval" / "results" / "bird"
+OUT_ROOT = REPO_ROOT / "eval" / "results" / "bird"
+
+
+def out_dir(release: str) -> Path:
+    """Each release has its own folder: both number their questions 0-499."""
+    return OUT_ROOT / f"minidev-{release}"
+
+
 MAX_ROWS, TIMEOUT_MS = 10_000, 30_000
 
 
@@ -68,22 +81,27 @@ async def run_database(db_id: str, questions: list[BirdQuestion], args: argparse
         for name in args.configs:
             config = load_config(name, settings)
             for hints in args.hint_modes:
-                path = OUT / f"{name}__{'hints' if hints else 'nohints'}.jsonl"
+                path = out_dir(args.release) / f"{name}__{'hints' if hints else 'nohints'}.jsonl"
                 skip = done_ids(path)
                 todo = [(q, gold[q.id]) for q in questions if q.id in gold and q.id not in skip]
                 deps = container.questions.pipeline
-                scores = await run_many(todo, config, hints, deps, args.concurrency)
                 with path.open("a", encoding="utf-8") as f:
-                    f.writelines(json.dumps(asdict(s), default=str) + "\n" for s in scores)
-                ok = sum(s.strict for s in scores)
-                print(f"  {name} hints={hints}: {ok}/{len(scores)} strict")
+
+                    def save(score: BirdScore, f: TextIO = f) -> None:
+                        f.write(json.dumps(asdict(score), default=str) + "\n")
+                        f.flush()
+
+                    scores = await run_many(todo, config, hints, deps, args.concurrency, save)
+                kept = [s for s in scores if not s.provider_failed]
+                ok, lost = sum(s.strict for s in kept), len(scores) - len(kept)
+                print(f"  {name} hints={hints}: {ok}/{len(kept)} strict, {lost} provider failures")
     finally:
         await container.aclose()
 
 
-async def gold_check() -> None:
+async def gold_check(release: str) -> None:
     by_db: dict[str, list[BirdQuestion]] = defaultdict(list)
-    for q in load_bird():
+    for q in load_bird(release):
         by_db[q.db_id].append(q)
     report = {}
     for db_id, questions in by_db.items():
@@ -97,17 +115,18 @@ async def gold_check() -> None:
                     report[q.id] = {"db": db_id, "error": f"{type(err).__name__}: {str(err)[:200]}"}
         finally:
             await container.aclose()
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "gold-check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    out = out_dir(release)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "gold-check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     bad = [k for k, v in report.items() if "error" in v]
     empty = [k for k, v in report.items() if v.get("rows") == 0]
     print(f"gold: {len(report)} questions, {len(bad)} fail, {len(empty)} return no rows")
 
 
 async def run(args: argparse.Namespace) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_dir(args.release).mkdir(parents=True, exist_ok=True)
     by_db: dict[str, list[BirdQuestion]] = defaultdict(list)
-    for q in load_bird():
+    for q in load_bird(args.release):
         if not args.db or q.db_id in args.db:
             by_db[q.db_id].append(q)
     for db_id, questions in by_db.items():
@@ -117,8 +136,10 @@ async def run(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="erp-bird")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("gold")
+    g = sub.add_parser("gold")
+    g.add_argument("--release", choices=sorted(RELEASES), default="2024")
     r = sub.add_parser("run")
+    r.add_argument("--release", choices=sorted(RELEASES), default="2024")
     r.add_argument("--configs", nargs="+", default=["bird_app", "bird_full_schema"])
     r.add_argument("--hints", choices=["both", "on", "off"], default="both")
     r.add_argument("--db", nargs="*", default=None)
@@ -127,7 +148,7 @@ def main() -> None:
     args = parser.parse_args()
     modes = {"both": [False, True], "on": [True], "off": [False]}
     args.hint_modes = modes.get(getattr(args, "hints", ""), [])
-    asyncio.run(gold_check() if args.command == "gold" else run(args))
+    asyncio.run(gold_check(args.release) if args.command == "gold" else run(args))
 
 
 if __name__ == "__main__":

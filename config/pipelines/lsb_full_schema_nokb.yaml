@@ -1,0 +1,6 @@
+# LiveSQLBench-large baseline without the knowledge base: every table, no rules.
+retrieval: full_schema
+max_retries: 2
+restrict_tables: true
+rules: 0
+sql_prompt: generate_sql_generic
