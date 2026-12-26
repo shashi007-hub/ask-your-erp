@@ -40,3 +40,9 @@ class BirdScore:
     latency_ms: int
     sql: str | None
     error: str | None
+    error_code: str | None = None  # llm_unavailable = provider down / rate limited: not saved
+
+    @property
+    def provider_failed(self) -> bool:
+        """The LLM provider, not the system, failed this question: rerun it, don't score it."""
+        return self.error_code == "llm_unavailable"

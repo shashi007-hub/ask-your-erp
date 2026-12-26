@@ -27,6 +27,7 @@ class QuestionParts:
     schema: SchemaIndex
     broker: EventBroker
     limiter: RateLimiter  # questions per user per minute
+    ip_limiter: RateLimiter  # questions per IP per day (visitors may share one account)
     pipeline: PipelineDeps
 
 
@@ -60,8 +61,15 @@ def build_question_parts(i: QuestionInputs) -> QuestionParts:
         pipeline=pipeline,
         configs=load_pipeline_configs(i.settings.pipeline_config_dir),
         default_config=i.settings.default_pipeline,
-        budget=BudgetGuard(i.budget, i.calls, i.clock),
+        budget=BudgetGuard(i.budget, i.calls, i.clock, i.settings.daily_budget_inr),
         clock=i.clock,
+        max_running=i.settings.max_concurrent_questions,
     )
     limiter = RateLimiter(i.settings.questions_per_minute, timedelta(minutes=1), i.clock)
-    return QuestionParts(QuestionService(deps), schema, broker, limiter, pipeline)
+    ip_limiter = RateLimiter(
+        i.settings.questions_per_day_per_ip,
+        timedelta(days=1),
+        i.clock,
+        message="You have reached today's question limit. Try again tomorrow.",
+    )
+    return QuestionParts(QuestionService(deps), schema, broker, limiter, ip_limiter, pipeline)

@@ -20,6 +20,7 @@ from erp_ask.indexing.describer import Describer
 from erp_ask.indexing.field_help import load_field_help
 from erp_ask.indexing.glossary import Glossary
 from erp_ask.indexing.introspect import load_catalog
+from erp_ask.indexing.json_keys import sample_json_keys
 from erp_ask.indexing.sampler import SamplePolicy, sample_values
 from erp_ask.persistence.repositories.cards import PgVectorCardStore
 
@@ -52,7 +53,8 @@ class IndexerDeps:
 async def load_sampled_catalog(erp_db: AsyncEngine, policy: SamplePolicy) -> SchemaCatalog:
     bare = await load_catalog(erp_db)
     samples = await sample_values(erp_db, bare, policy)
-    return await load_catalog(erp_db, samples, await load_field_help(erp_db))
+    keys = await sample_json_keys(erp_db, bare, policy.json)
+    return await load_catalog(erp_db, samples, await load_field_help(erp_db), keys)
 
 
 class Indexer:

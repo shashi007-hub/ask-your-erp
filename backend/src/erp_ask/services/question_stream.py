@@ -23,12 +23,14 @@ async def question_events(
     queue = broker.subscribe(question_id)  # subscribe first: nothing published is missed
     try:
         last = after_seq
+        # Checked before reading: one that ends during the replay is in the queue, not an orphan.
+        running = service.is_running(question_id)
         for event in await service.stored_events(question_id, after_seq):
             yield event
             last = event.seq
             if event.type == "done":
                 return
-        if not service.is_running(question_id):  # finished elsewhere or orphaned by a restart
+        if not running:  # finished elsewhere or orphaned by a restart
             yield ORPHAN
             yield StoredEvent(0, "done", {"status": "failed"})
             return

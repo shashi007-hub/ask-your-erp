@@ -32,6 +32,18 @@ def test_join_paths_never_route_through_audit_columns() -> None:
     ]
 
 
+def test_join_and_prompt_use_the_referenced_key_when_it_is_not_id() -> None:
+    hook = SchemaColumn("modhook", "text", "panel_models", ref_column="modkey")
+    plants = SchemaTable("plants", (hook,))
+    graph = JoinGraph.from_catalog(SchemaCatalog((plants, SchemaTable("panel_models", ()))))
+    assert [e.condition for e in graph.edges] == ["plants.modhook = panel_models.modkey"]
+    assert plants.as_prompt() == "plants(modhook text -> panel_models.modkey)"
+    flow = SchemaColumn("FlowId", "text", "DataFlow", ref_column="RecordRegistry")
+    assert SchemaTable("Audit Log", (flow,)).as_prompt() == (
+        '"Audit Log"("FlowId" text -> "DataFlow"."RecordRegistry")'
+    )
+
+
 def test_steiner_tree_adds_the_bridge_tables_between_ranked_tables() -> None:
     edges = GRAPH.connect(["sale_order", "product_template", "res_partner"])
     tables = {t for e in edges for t in (e.child, e.parent)}

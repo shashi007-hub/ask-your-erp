@@ -30,21 +30,26 @@ TABLES_SQL = text("""
 """)
 
 FOREIGN_KEYS_SQL = text("""
-    SELECT src.relname, att.attname, dst.relname
+    SELECT src.relname, att.attname, dst.relname, ref.attname
     FROM pg_constraint con
     JOIN pg_class src ON src.oid = con.conrelid
     JOIN pg_class dst ON dst.oid = con.confrelid
     JOIN pg_namespace ns ON ns.oid = src.relnamespace
     JOIN pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+    JOIN pg_attribute ref ON ref.attrelid = con.confrelid AND ref.attnum = con.confkey[1]
     WHERE con.contype = 'f' AND ns.nspname = 'public' AND array_length(con.conkey, 1) = 1
 """)
 
 Samples = dict[tuple[str, str], tuple[str, ...]]
 Helps = dict[tuple[str, str], str]
+JsonKeys = dict[tuple[str, str], tuple[str, ...]]
 
 
 async def load_catalog(
-    engine: AsyncEngine, samples: Samples | None = None, helps: Helps | None = None
+    engine: AsyncEngine,
+    samples: Samples | None = None,
+    helps: Helps | None = None,
+    json_keys: JsonKeys | None = None,
 ) -> SchemaCatalog:
     async with engine.connect() as conn:
         columns = (await conn.execute(COLUMNS_SQL)).all()
@@ -52,19 +57,22 @@ async def load_catalog(
             name: (label, rows) for name, label, rows in (await conn.execute(TABLES_SQL)).all()
         }
         fks = (await conn.execute(FOREIGN_KEYS_SQL)).all()
-    refs = {(table, column): target for table, column, target in fks}
-    samples, helps = samples or {}, helps or {}
+    refs = {(table, column): (target, key) for table, column, target, key in fks}
+    samples, helps, json_keys = samples or {}, helps or {}, json_keys or {}
     by_table: dict[str, list[SchemaColumn]] = defaultdict(list)
     for table, column, data_type, label in columns:
         key = (table, column)
+        target, ref_column = refs.get(key, (None, "id"))
         by_table[table].append(
             SchemaColumn(
                 column,
                 data_type,
-                refs.get(key),
+                target,
                 label or None,
                 samples.get(key, ()),
                 helps.get(key),
+                ref_column,
+                json_keys.get(key, ()),
             )
         )
     return SchemaCatalog(

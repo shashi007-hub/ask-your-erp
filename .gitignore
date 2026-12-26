@@ -22,3 +22,5 @@ eval/.cache/
 
 # Partial BIRD Mini-Dev end-to-end run (stopped); rerun with make bird-eval
 eval/results/bird/
+# LiveSQLBench raw per-task results and logs (summary: eval/results/livesqlbench-large.json)
+eval/results/livesqlbench/

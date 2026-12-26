@@ -2,14 +2,9 @@ import { expect, test } from '@playwright/test';
 
 // Runs against the stub LLM (make e2e): scripted SQL from config/stub_llm.yaml, executed for real
 // against the Odoo demo database.
-const USER = process.env['DEMO_USERNAME'] ?? 'demo';
-const PASSWORD = process.env['DEMO_PASSWORD'] ?? '';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('Username').fill(USER);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.goto('/');
   await expect(page).toHaveURL(/\/ask$/);
 });
 

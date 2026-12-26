@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
 
 import { Budget } from '../../core/api/api-client';
+import { AuthStore } from '../../core/auth/auth.store';
 import { ToastService } from '../../ui/toast/toast.service';
 import { BudgetMeter } from './budget-meter/budget-meter';
 import { DailySpendChart } from './daily-spend-chart/daily-spend-chart';
@@ -32,7 +33,11 @@ import { CallFilters, SpendStore } from './spend.store';
         [month]="store.month.summary()"
         [loading]="store.loading()"
       />
-      <app-budget-meter [summary]="store.month.summary()" (save)="saveBudget($event)" />
+      <app-budget-meter
+        [summary]="store.month.summary()"
+        [canEdit]="auth.isAdmin()"
+        (save)="saveBudget($event)"
+      />
       <app-daily-spend-chart [days]="store.days()" />
       <app-spend-breakdown [byModel]="store.byModel()" [byStep]="store.byStep()" />
       <app-recent-calls-table
@@ -49,6 +54,7 @@ import { CallFilters, SpendStore } from './spend.store';
 })
 export class SpendPage implements OnInit {
   protected readonly store = inject(SpendStore);
+  protected readonly auth = inject(AuthStore);
   private readonly toast = inject(ToastService);
 
   protected readonly models = computed(() => this.store.byModel().map((m) => m.model));

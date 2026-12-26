@@ -1,13 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-const USER = process.env['DEMO_USERNAME'] ?? 'demo';
-const PASSWORD = process.env['DEMO_PASSWORD'] ?? '';
-
 test('schema explorer: search a business word, open a table card', async ({ page }) => {
-  await page.goto('/login?next=%2Fschema');
-  await page.getByLabel('Username').fill(USER);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.goto('/schema');
   await expect(page).toHaveURL(/\/schema$/);
   await expect(page.getByTestId('index-status')).toContainText('cards');
 

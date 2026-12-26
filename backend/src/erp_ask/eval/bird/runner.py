@@ -1,18 +1,16 @@
 """Runs BIRD questions through the real pipeline of one database; scores them against gold rows."""
 
-import asyncio
-import time
-from uuid import uuid4
+from collections.abc import Callable
 
 import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from erp_ask.eval.bench_answer import answer, run_all
 from erp_ask.eval.bird.scoring import BirdScore, lenient_match, strict_match
 from erp_ask.eval.bird.suite import BirdQuestion
-from erp_ask.eval.runner import ListSink
 from erp_ask.pipeline.config import PipelineConfig
-from erp_ask.pipeline.factory import PipelineDeps, new_context, run_question
+from erp_ask.pipeline.factory import PipelineDeps
 
 log = structlog.get_logger()
 GoldRows = list[tuple[object, ...]]
@@ -33,24 +31,14 @@ async def gold_rows(engine: AsyncEngine, sql: str, max_rows: int, timeout_ms: in
 async def run_one(
     q: BirdQuestion, config: PipelineConfig, hints: bool, deps: PipelineDeps, gold: GoldRows
 ) -> BirdScore:
-    ctx, sink, started = new_context(uuid4(), q.ask(hints)), ListSink(), time.perf_counter()
-    try:
-        status = await run_question(deps, config, ctx, sink)
-    except Exception as err:  # one broken question must not stop a 2,000-question run
-        log.warning("bird_question_crashed", id=q.id, error=type(err).__name__)
-        status = "failed"
-    latency = int((time.perf_counter() - started) * 1000)
-    cost, _, _ = await deps.costs.for_question(ctx.question_id)
-    pred = list(ctx.result.rows) if ctx.result else []
-    executed = ctx.result is not None and not ctx.result.truncated
-    shown = {s.table.name.lower() for s in ctx.tables}
+    a = await answer(q.ask(hints), config, deps)
     return BirdScore(
         id=q.id, db_id=q.db_id, difficulty=q.difficulty, config=config.name, hints=hints,
-        status=status, strict=executed and strict_match(gold, pred),
-        lenient=executed and lenient_match(gold, pred), valid_sql=ctx.result is not None,
-        complete_set=set(q.gold_tables) <= shown, context_tables=len(shown), attempts=ctx.attempt,
-        cost_inr=cost, latency_ms=latency,
-        sql=ctx.validated.sql if ctx.validated else ctx.sql, error=sink.error(),
+        status=a.status, strict=a.executed and strict_match(gold, a.rows),
+        lenient=a.executed and lenient_match(gold, a.rows), valid_sql=a.valid_sql,
+        complete_set=set(q.gold_tables) <= a.tables, context_tables=len(a.tables),
+        attempts=a.attempts, cost_inr=a.cost_inr, latency_ms=a.latency_ms, sql=a.sql,
+        error=a.error, error_code=a.error_code,
     )  # fmt: skip
 
 
@@ -60,13 +48,11 @@ async def run_many(
     hints: bool,
     deps: PipelineDeps,
     concurrency: int,
+    on_score: Callable[[BirdScore], None],
 ) -> list[BirdScore]:
-    limit = asyncio.Semaphore(concurrency)
+    async def score(item: tuple[BirdQuestion, GoldRows]) -> BirdScore:
+        result = await run_one(item[0], config, hints, deps, item[1])
+        log.info("bird_question", id=item[0].id, config=config.name, hints=hints, ok=result.strict)
+        return result
 
-    async def one(q: BirdQuestion, gold: GoldRows) -> BirdScore:
-        async with limit:
-            score = await run_one(q, config, hints, deps, gold)
-            log.info("bird_question", id=q.id, config=config.name, hints=hints, ok=score.strict)
-            return score
-
-    return list(await asyncio.gather(*(one(q, g) for q, g in questions)))
+    return await run_all(questions, score, concurrency, on_score)

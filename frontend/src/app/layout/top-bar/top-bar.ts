@@ -15,7 +15,7 @@ import { SpendPill } from '../spend-pill/spend-pill';
   host: {
     class:
       'sticky top-0 z-10 flex h-14 items-center justify-end gap-2 border-b border-border ' +
-      'bg-bg/70 px-6 backdrop-blur-md',
+      'bg-bg/70 px-4 backdrop-blur-md md:px-6',
   },
   template: `
     <app-spend-pill />
@@ -36,13 +36,15 @@ import { SpendPill } from '../spend-pill/spend-pill';
         <svg lucideMoon class="size-4"></svg>
       }
     </button>
-    <span class="mx-1 text-sm text-muted" data-testid="current-user">{{
-      auth.user()?.username
-    }}</span>
-    <button uiButton variant="ghost" size="sm" type="button" (click)="logout()">
-      <svg lucideLogOut class="size-4"></svg>
-      Log out
-    </button>
+    @if (auth.isAdmin()) {
+      <span class="mx-1 text-sm text-muted" data-testid="current-user">{{
+        auth.user()?.username
+      }}</span>
+      <button uiButton variant="ghost" size="sm" type="button" (click)="logout()">
+        <svg lucideLogOut class="size-4"></svg>
+        Log out
+      </button>
+    }
   `,
 })
 export class TopBar {
@@ -54,7 +56,7 @@ export class TopBar {
   protected async logout(): Promise<void> {
     try {
       await this.auth.logout();
-      await this.router.navigate(['/login']);
+      await this.router.navigateByUrl('/ask', { onSameUrlNavigation: 'reload' });
     } catch {
       this.toast.error('Could not log out. Try again.');
     }

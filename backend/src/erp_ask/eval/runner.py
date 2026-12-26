@@ -25,8 +25,15 @@ class ListSink:
         self.events.append(event)
 
     def error(self) -> str | None:
-        found = next((e for e in reversed(self.events) if e.type == "error"), None)
+        found = self._last_error()
         return str(found.data.get("message")) if found else None
+
+    def error_code(self) -> str | None:
+        found = self._last_error()
+        return str(found.data.get("code")) if found else None
+
+    def _last_error(self) -> PipelineEvent | None:
+        return next((e for e in reversed(self.events) if e.type == "error"), None)
 
 
 async def gold_rows(q: EvalQuestion, deps: PipelineDeps) -> list[Row] | None:

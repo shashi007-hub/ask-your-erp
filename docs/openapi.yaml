@@ -32,6 +32,19 @@ paths:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
+  /auth/guest:
+    post:
+      tags: [auth]
+      security: []
+      description: Creates a private, non-admin guest account for a visitor (no login form)
+      responses:
+        '200':
+          description: Session started; sets session and csrf_token cookies
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
   /auth/logout:
     post:
       tags: [auth]
@@ -326,6 +339,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Budget' }
+        '403': { $ref: '#/components/responses/Error' }
   /health:
     get:
       tags: [health]

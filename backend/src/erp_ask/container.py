@@ -6,6 +6,7 @@ from datetime import timedelta
 import httpx
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from erp_ask.auth.guests import GuestService
 from erp_ask.auth.passwords import PasswordHasher
 from erp_ask.auth.rate_limit import RateLimiter
 from erp_ask.auth.service import AuthDeps, AuthService
@@ -61,6 +62,8 @@ class Container:
     tokens: SessionTokens
     auth: AuthService
     login_limiter: RateLimiter
+    guests: GuestService
+    guest_limiter: RateLimiter
     health: HealthService
     usage: UsageService
     models: ModelCatalog
@@ -70,9 +73,12 @@ class Container:
     index: IndexParts
 
     async def bootstrap(self) -> None:
-        """Seed what the app needs to start: the demo user and the budget row."""
+        """Seed what the app needs to start: the accounts and the budget row."""
         s = self.settings
-        await self.auth.ensure_user(s.demo_username, s.demo_password.get_secret_value(), True)
+        if demo_password := s.demo_password.get_secret_value():
+            await self.auth.ensure_user(s.demo_username, demo_password, s.demo_is_admin)
+        if admin_password := s.admin_password.get_secret_value():
+            await self.auth.ensure_user(s.admin_username, admin_password, True)
         if await self.repos.budget.get() is None:
             await self.repos.budget.save(
                 BudgetSettings(s.monthly_budget_inr, s.hard_stop_at_budget)
@@ -112,6 +118,8 @@ def build_container(
     repos = repos or sql_repositories(app_db, settings.llm_call_source)
     tokens = SessionTokens(settings.session_secret.get_secret_value())
     auth_deps = AuthDeps(repos.users, repos.sessions, PasswordHasher(), tokens, clock)
+    auth = AuthService(auth_deps, timedelta(minutes=settings.session_ttl_minutes))
+    guest_life = timedelta(days=settings.guest_days) if settings.guest_access else None
     provider = llm_provider or provider_client(settings, http)
     models = ModelCatalog.load(settings.models_config)
     llm = metered_client(provider, settings, repos.llm_calls, repos.budget, clock)
@@ -142,7 +150,9 @@ def build_container(
         llm=llm,
         repos=repos,
         tokens=tokens,
-        auth=AuthService(auth_deps, timedelta(minutes=settings.session_ttl_minutes)),
+        auth=auth,
+        guests=GuestService(auth_deps, auth, guest_life),
+        guest_limiter=RateLimiter(settings.guests_per_hour_per_ip, timedelta(hours=1), clock),
         login_limiter=RateLimiter(settings.login_attempts_per_minute, timedelta(minutes=1), clock),
         health=HealthService(app_db, erp_db, settings.llm_provider, questions.schema),
         usage=UsageService(repos.usage, repos.budget, clock),

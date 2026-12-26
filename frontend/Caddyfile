@@ -1,0 +1,35 @@
+# The only public container. Serves the Angular bundle and forwards /api to the backend, so the
+# browser sees one origin (no CORS) and the backend and databases need no public port.
+# SITE_ADDRESS: a domain -> automatic HTTPS certificate; ":80" (default) -> plain HTTP behind an ALB.
+{$SITE_ADDRESS::80} {
+	encode gzip
+
+	# Answers stream (SSE) through here; Caddy flushes event streams by itself. Caddy also replaces
+	# any X-Forwarded-For a visitor sends, so the backend's per-IP limits cannot be faked.
+	handle /api/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy {$API_UPSTREAM:backend:8000}
+	}
+
+	# Health check target for a load balancer.
+	handle /healthz {
+		respond 200
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			Strict-Transport-Security "max-age=31536000"
+			-Server
+		}
+		try_files {path} /index.html
+		file_server
+	}
+}

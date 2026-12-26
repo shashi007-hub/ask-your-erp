@@ -1,4 +1,4 @@
-"""/api/usage: the LLM expense tracker. Read endpoints need a session; PUT also needs CSRF."""
+"""/api/usage: the LLM expense tracker. Reads need a session; PUT an admin and CSRF."""
 
 from dataclasses import asdict
 from datetime import date
@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from erp_ask.api.deps import CsrfPrincipalDep, PrincipalDep, get_container
+from erp_ask.api.deps import AdminCsrfDep, PrincipalDep, get_container
 from erp_ask.api.schemas.usage import (
     BudgetIO,
     BudgetUsageOut,
@@ -114,7 +114,7 @@ async def get_budget(_: PrincipalDep, service: Service) -> BudgetIO:
 
 
 @router.put("/budget")
-async def put_budget(_: CsrfPrincipalDep, service: Service, body: BudgetIO) -> BudgetIO:
+async def put_budget(_: AdminCsrfDep, service: Service, body: BudgetIO) -> BudgetIO:
     saved = await service.update_budget(
         BudgetSettings(monthly_inr=Decimal(str(body.monthly_inr)), hard_stop=body.hard_stop)
     )

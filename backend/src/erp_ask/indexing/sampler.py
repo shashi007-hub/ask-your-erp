@@ -5,7 +5,7 @@ columns whose names are not on the deny-list. Names, emails, notes and the like 
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import structlog
@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from erp_ask.domain.schema import SchemaCatalog, SchemaTable
+from erp_ask.indexing.json_keys import JsonKeyPolicy
 
 log = structlog.get_logger()
 
@@ -24,15 +25,18 @@ class SamplePolicy:
     value_pattern: re.Pattern[str]
     column_types: frozenset[str]
     deny_columns: re.Pattern[str]
+    json: JsonKeyPolicy = field(default_factory=JsonKeyPolicy)  # JSON key paths (json_keys.py)
 
     @classmethod
     def load(cls, path: Path) -> "SamplePolicy":
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))["samples"]
+        config = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = config["samples"]
         return cls(
             max_distinct=int(data["max_distinct"]),
             value_pattern=re.compile(data["value_pattern"]),
             column_types=frozenset(data["column_types"]),
             deny_columns=re.compile(data["deny_columns"]),
+            json=JsonKeyPolicy(**{k: int(v) for k, v in (config.get("json_keys") or {}).items()}),
         )
 
     def candidates(self, table: SchemaTable) -> list[str]:

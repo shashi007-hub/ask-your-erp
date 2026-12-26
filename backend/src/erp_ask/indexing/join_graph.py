@@ -4,13 +4,14 @@ Audit columns (create_uid, write_uid, ...) are dropped: joining through them lin
 res_users and produces nonsense paths. Edges into busy hub tables cost more, so a path through a
 real business table is preferred. With retrieval context, paths stay among the ranked tables
 plus their line and link tables; a path that needs other tables is dropped (see `cost`).
-All Odoo edges are declared FKs (`inferred` is always False here).
+All Odoo edges are declared FKs (`inferred` is always False here) and point at `id`; other
+schemas (BIRD, LiveSQLBench) key on other columns, so the edge keeps the referenced column.
 """
 
 import heapq
 from dataclasses import dataclass
 
-from erp_ask.domain.schema import SchemaCatalog
+from erp_ask.domain.schema import SchemaCatalog, quote_ident
 
 AUDIT_COLUMNS = frozenset({"create_uid", "write_uid"})
 HUB_TABLES = frozenset({"res_users", "res_company", "res_currency", "uom_uom", "res_country"})
@@ -24,12 +25,14 @@ MAX_PATH_COST = 6.0  # with ranked tables known, costlier paths are left out, no
 class JoinEdge:
     child: str  # table holding the foreign key
     column: str
-    parent: str  # referenced table (joined on its id)
+    parent: str  # referenced table
     inferred: bool = False
+    parent_column: str = "id"  # the referenced key (Odoo: always id; other schemas vary)
 
     @property
     def condition(self) -> str:
-        return f"{self.child}.{self.column} = {self.parent}.id"
+        q = quote_ident
+        return f"{q(self.child)}.{q(self.column)} = {q(self.parent)}.{q(self.parent_column)}"
 
     def cost(self, preferred: frozenset[str] = frozenset()) -> float:
         """1 between ranked tables; unranked tables cost more unless they are line/link tables.
@@ -55,7 +58,7 @@ class JoinGraph:
     @classmethod
     def from_catalog(cls, catalog: SchemaCatalog) -> "JoinGraph":
         edges = [
-            JoinEdge(t.name, c.name, c.references)
+            JoinEdge(t.name, c.name, c.references, parent_column=c.ref_column)
             for t in catalog.tables
             for c in t.columns
             if c.references and c.name not in AUDIT_COLUMNS and c.references != t.name

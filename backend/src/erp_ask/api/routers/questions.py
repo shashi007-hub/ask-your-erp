@@ -4,9 +4,10 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Query, Response, status
+from fastapi import APIRouter, Header, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 
+from erp_ask.api.client_ip import client_key
 from erp_ask.api.deps import ContainerDep, CsrfPrincipalDep, PrincipalDep
 from erp_ask.api.schemas.questions import (
     AskIn,
@@ -18,7 +19,9 @@ from erp_ask.api.schemas.questions import (
     summary_out,
 )
 from erp_ask.api.sse import sse_stream
-from erp_ask.domain.errors import DomainError
+from erp_ask.auth.service import Principal
+from erp_ask.container import Container
+from erp_ask.domain.errors import DomainError, ForbiddenError
 from erp_ask.services.question_csv import result_csv
 from erp_ask.services.question_stream import question_events
 
@@ -30,8 +33,11 @@ class BadCursorError(DomainError):
 
 
 @router.post("", status_code=status.HTTP_202_ACCEPTED)
-async def ask(body: AskIn, principal: CsrfPrincipalDep, c: ContainerDep) -> QuestionCreatedOut:
-    c.questions.limiter.hit(str(principal.user.id))
+async def ask(
+    body: AskIn, request: Request, principal: CsrfPrincipalDep, c: ContainerDep
+) -> QuestionCreatedOut:
+    _check_config(c, principal, body.config)
+    _check_limits(c, principal, request)
     qid = await c.questions.service.ask(principal.user.id, body.question, body.config)
     return QuestionCreatedOut(question_id=qid)
 
@@ -73,9 +79,11 @@ async def events(
 
 @router.post("/{question_id}/rerun", status_code=status.HTTP_202_ACCEPTED)
 async def rerun(
-    question_id: UUID, principal: CsrfPrincipalDep, c: ContainerDep
+    question_id: UUID, request: Request, principal: CsrfPrincipalDep, c: ContainerDep
 ) -> QuestionCreatedOut:
-    c.questions.limiter.hit(str(principal.user.id))
+    record = await c.questions.service.get(principal.user.id, question_id)
+    _check_config(c, principal, record.config)
+    _check_limits(c, principal, request)
     return QuestionCreatedOut(
         question_id=await c.questions.service.rerun(principal.user.id, question_id)
     )
@@ -96,6 +104,18 @@ async def csv_export(question_id: UUID, principal: PrincipalDep, c: ContainerDep
     record = await c.questions.service.get(principal.user.id, question_id)
     headers = {"Content-Disposition": f'attachment; filename="answer-{question_id}.csv"'}
     return Response(result_csv(record), media_type="text/csv; charset=utf-8", headers=headers)
+
+
+def _check_config(c: Container, principal: Principal, config: str) -> None:
+    """The other pipelines exist for evals: some send the whole schema or run a slow reranker."""
+    if not principal.user.is_admin and config not in ("default", c.settings.default_pipeline):
+        raise ForbiddenError("Only an admin can choose a pipeline.")
+
+
+def _check_limits(c: Container, principal: Principal, request: Request) -> None:
+    # IP first: a blocked visitor must not use up the per-minute quota of a shared account.
+    c.questions.ip_limiter.hit(client_key(request))
+    c.questions.limiter.hit(str(principal.user.id))
 
 
 def _parse_cursor(cursor: str | None) -> datetime | None:

@@ -107,7 +107,7 @@ def cost() -> dict[str, Any]:
 
 
 # BIRD Mini-Dev README (github.com/bird-bench/mini_dev, 2024 release): PostgreSQL EX, whole schema
-# plus hints. Those runs used the June 2024 annotations; ours uses the corrected 2026 release.
+# plus hints. Same June 2024 questions as ours (`--release 2024`); 2024-era models, not ours.
 BIRD_PUBLISHED = [("GPT-4", 0.358), ("GPT-4 Turbo", 0.36), ("GPT-3.5 Turbo", 0.274)]
 
 

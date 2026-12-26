@@ -1,7 +1,7 @@
 """ASGI middleware: security headers on every API response (docs/09-security.md).
 
-The API serves JSON, CSV and SSE, never HTML, so its CSP allows nothing. FastAPI's own /docs page
-(dev only) needs scripts, so it is left out of the CSP. Plain ASGI so SSE is not buffered.
+The API serves JSON, CSV and SSE, never HTML, so its CSP allows nothing. Answers are private to a
+session, so nothing may be cached. Plain ASGI so SSE is not buffered.
 """
 
 from starlette.datastructures import MutableHeaders
@@ -14,11 +14,13 @@ HEADERS = {
     "cross-origin-opener-policy": "same-origin",
 }
 API_CSP = "default-src 'none'; frame-ancestors 'none'"
+HSTS = "max-age=31536000"
 
 
 class SecurityHeadersMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, https: bool = False) -> None:
         self._app = app
+        self._https = https
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -30,8 +32,11 @@ class SecurityHeadersMiddleware:
                 headers = MutableHeaders(scope=message)
                 for name, value in HEADERS.items():
                     headers[name] = value
+                if self._https:
+                    headers["strict-transport-security"] = HSTS
                 if scope["path"].startswith("/api/"):
                     headers["content-security-policy"] = API_CSP
+                    headers.setdefault("cache-control", "no-store")
             await send(message)
 
         await self._app(scope, receive, send_with_headers)

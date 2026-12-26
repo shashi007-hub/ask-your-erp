@@ -36,6 +36,7 @@ class FakeClock:
 class MemoryUsers:
     def __init__(self) -> None:
         self.rows: dict[str, UserCredentials] = {}
+        self.cutoffs: list[datetime] = []
 
     async def get(self, user_id: UUID) -> User | None:
         return next((c.user for c in self.rows.values() if c.user.id == user_id), None)
@@ -45,6 +46,13 @@ class MemoryUsers:
 
     async def add(self, user: User, password_hash: str) -> None:
         self.rows[user.username] = UserCredentials(user, password_hash)
+
+    async def update(self, user: User, password_hash: str) -> None:
+        self.rows[user.username] = UserCredentials(user, password_hash)
+
+    async def delete_guests_before(self, cutoff: datetime) -> int:
+        self.cutoffs.append(cutoff)
+        return 0
 
 
 class MemorySessions:

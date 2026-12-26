@@ -2,7 +2,7 @@
 
 Accepts exactly one read-only query (SELECT / WITH / UNION of selects) over allow-listed schemas,
 rejects writes anywhere in the tree (incl. data-modifying CTEs, SELECT INTO, FOR UPDATE), rejects
-dangerous functions and system catalogs, and enforces LIMIT <= max_rows.
+functions outside sql/functions.py and system catalogs, and enforces LIMIT <= max_rows.
 """
 
 from dataclasses import dataclass
@@ -12,6 +12,7 @@ from sqlglot import expressions as exp
 from sqlglot.errors import SqlglotError
 
 from erp_ask.domain.errors import UnsafeSqlError
+from erp_ask.sql.functions import check_function
 
 MAX_SQL_CHARS = 20_000
 
@@ -23,17 +24,6 @@ FORBIDDEN_NODES: tuple[type[exp.Expr], ...] = (
     exp.Commit, exp.Rollback, exp.Into, exp.Lock, exp.Use, exp.Pragma, exp.LoadData, exp.Analyze,
 )  # fmt: skip
 
-DENIED_FUNCTIONS = frozenset(
-    {
-        "set_config", "current_setting", "nextval", "setval", "currval", "lastval",
-        "query_to_xml", "query_to_xml_and_xmlschema", "query_to_xmlschema", "cursor_to_xml",
-        "table_to_xml", "schema_to_xml", "database_to_xml", "database_to_xml_and_xmlschema",
-        "txid_current", "version", "current_version", "inet_server_addr", "inet_client_addr",
-        "current_user", "session_user", "user", "current_database", "current_schema",
-        "current_schemas",
-    }
-)  # fmt: skip
-DENIED_PREFIXES = ("pg_", "lo_", "dblink", "file_", "binary_upgrade")
 DENIED_SCHEMAS = frozenset({"pg_catalog", "information_schema", "pg_toast"})
 
 
@@ -64,7 +54,10 @@ def validate(sql: str, policy: SqlPolicy) -> ValidatedSql:
     if policy.allowed_tables is not None:
         outside = [t for t in tables if t not in policy.allowed_tables]
         if outside:
-            raise UnsafeSqlError(f"Tables not in the given schema: {', '.join(outside)}")
+            cased = {t.lower(): t for t in policy.allowed_tables}
+            hint = 'write it "{}", in quotes'
+            named = [f"{t} ({hint.format(cased[t])})" if t in cased else t for t in outside]
+            raise UnsafeSqlError(f"Tables not in the given schema: {', '.join(named)}")
     limit, capped = _enforce_limit(root, policy.max_rows)
     sql_text = root.sql(dialect=policy.dialect)
     return ValidatedSql(sql=sql_text, tables=tables, limit=limit, capped=capped)
@@ -89,32 +82,26 @@ def _check_node(node: exp.Expr) -> None:
     if isinstance(node, FORBIDDEN_NODES):
         raise UnsafeSqlError(f"Statement or clause not allowed: {node.key.upper()}")
     if isinstance(node, exp.Func):
-        name = _function_name(node)
-        if name in DENIED_FUNCTIONS or name.startswith(DENIED_PREFIXES):
-            raise UnsafeSqlError(f"Function not allowed: {name}")
-
-
-def _function_name(node: exp.Func) -> str:
-    if isinstance(node, exp.Anonymous):
-        return str(node.name).lower()
-    return node.sql_name().lower()
+        check_function(node)
 
 
 def _check_tables(root: exp.Expr, allowed: frozenset[str]) -> tuple[str, ...]:
     cte_names = {cte.alias_or_name.lower() for cte in root.find_all(exp.CTE)}
     tables: list[str] = []
     for table in root.find_all(exp.Table):
-        name = table.name.lower()
+        # Postgres: a quoted name keeps its case ("DataFlow"), an unquoted one folds to lower case
+        quoted = isinstance(table.this, exp.Identifier) and table.this.quoted
+        name = table.name if quoted else table.name.lower()
         schema = table.db.lower()
         if not name:  # table-valued function, e.g. FROM generate_series(...)
             continue
         if table.catalog:
             raise UnsafeSqlError("Cross-database references are not allowed")
-        if schema in DENIED_SCHEMAS or name.startswith("pg_"):
+        if schema in DENIED_SCHEMAS or name.lower().startswith("pg_"):
             raise UnsafeSqlError(f"System catalog access is not allowed: {table.sql()}")
         if schema and schema not in allowed:
             raise UnsafeSqlError(f"Schema not allowed: {schema}")
-        if not schema and name in cte_names:
+        if not schema and name.lower() in cte_names:
             continue
         if name not in tables:
             tables.append(name)

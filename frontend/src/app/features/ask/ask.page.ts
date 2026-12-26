@@ -9,6 +9,7 @@ import { AskStore, STAGES } from './ask.store';
 import { PipelineProgress } from './pipeline-progress/pipeline-progress';
 import { QuestionComposer } from './question-composer/question-composer';
 import { ResultTable } from './result-table/result-table';
+import { Showcase } from './showcase/showcase';
 import { SqlPanel } from './sql-panel/sql-panel';
 import { TablesUsed } from './tables-used/tables-used';
 
@@ -20,6 +21,7 @@ import { TablesUsed } from './tables-used/tables-used';
     PipelineProgress,
     QuestionComposer,
     ResultTable,
+    Showcase,
     SqlPanel,
     TableDetail,
     TablesUsed,

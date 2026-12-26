@@ -2870,5 +2870,163 @@
   "beaver_index_inr": 3.5,
   "free": 0
  },
- "bird": {}
+ "bird": {
+  "release": "2024",
+  "questions": 498,
+  "gold_ok": 495,
+  "difficulty_counts": {
+   "simple": 147,
+   "moderate": 246,
+   "challenging": 102
+  },
+  "index": {},
+  "runs": {
+   "bird_app__hints": {
+    "n": 495,
+    "strict": 0.5495,
+    "lenient": 0.6,
+    "valid_sql": 0.9697,
+    "refused": 0.0263,
+    "complete_set": 0.8848,
+    "tables_shown": 2.15,
+    "retried": 0.1313,
+    "cost_inr": 0.02343,
+    "p50_ms": 2229,
+    "p95_ms": 3986,
+    "wrong_table_missing": 47,
+    "wrong_tables_present": 176,
+    "by_difficulty": {
+     "simple": 0.6531,
+     "moderate": 0.5285,
+     "challenging": 0.451
+    },
+    "by_db": {
+     "california_schools": 0.4333,
+     "card_games": 0.5306,
+     "codebase_community": 0.6531,
+     "debit_card_specializing": 0.3667,
+     "european_football_2": 0.5882,
+     "financial": 0.3333,
+     "formula_1": 0.5303,
+     "student_club": 0.6667,
+     "superhero": 0.7885,
+     "thrombosis_prediction": 0.46,
+     "toxicology": 0.475
+    }
+   },
+   "bird_app__nohints": {
+    "n": 495,
+    "strict": 0.3192,
+    "lenient": 0.3677,
+    "valid_sql": 0.897,
+    "refused": 0.103,
+    "complete_set": 0.8545,
+    "tables_shown": 2.24,
+    "retried": 0.1838,
+    "cost_inr": 0.02253,
+    "p50_ms": 2185,
+    "p95_ms": 3393,
+    "wrong_table_missing": 68,
+    "wrong_tables_present": 269,
+    "by_difficulty": {
+     "simple": 0.4694,
+     "moderate": 0.2886,
+     "challenging": 0.1765
+    },
+    "by_db": {
+     "california_schools": 0.2,
+     "card_games": 0.3673,
+     "codebase_community": 0.4898,
+     "debit_card_specializing": 0.2,
+     "european_football_2": 0.2549,
+     "financial": 0.1333,
+     "formula_1": 0.3485,
+     "student_club": 0.3958,
+     "superhero": 0.6154,
+     "thrombosis_prediction": 0.14,
+     "toxicology": 0.15
+    }
+   },
+   "bird_full_schema__hints": {
+    "n": 495,
+    "strict": 0.5616,
+    "lenient": 0.6101,
+    "valid_sql": 0.9899,
+    "refused": 0.0101,
+    "complete_set": 1.0,
+    "tables_shown": 7.26,
+    "retried": 0.1253,
+    "cost_inr": 0.01638,
+    "p50_ms": 1419,
+    "p95_ms": 2415,
+    "wrong_table_missing": 0,
+    "wrong_tables_present": 217,
+    "by_difficulty": {
+     "simple": 0.6871,
+     "moderate": 0.5325,
+     "challenging": 0.451
+    },
+    "by_db": {
+     "california_schools": 0.4333,
+     "card_games": 0.4898,
+     "codebase_community": 0.6122,
+     "debit_card_specializing": 0.4667,
+     "european_football_2": 0.6275,
+     "financial": 0.3667,
+     "formula_1": 0.5152,
+     "student_club": 0.75,
+     "superhero": 0.75,
+     "thrombosis_prediction": 0.5,
+     "toxicology": 0.5
+    }
+   },
+   "bird_full_schema__nohints": {
+    "n": 495,
+    "strict": 0.3293,
+    "lenient": 0.3758,
+    "valid_sql": 0.903,
+    "refused": 0.097,
+    "complete_set": 1.0,
+    "tables_shown": 7.26,
+    "retried": 0.1717,
+    "cost_inr": 0.01414,
+    "p50_ms": 1441,
+    "p95_ms": 2679,
+    "wrong_table_missing": 0,
+    "wrong_tables_present": 332,
+    "by_difficulty": {
+     "simple": 0.4898,
+     "moderate": 0.2927,
+     "challenging": 0.1863
+    },
+    "by_db": {
+     "california_schools": 0.1667,
+     "card_games": 0.3673,
+     "codebase_community": 0.5102,
+     "debit_card_specializing": 0.2333,
+     "european_football_2": 0.2549,
+     "financial": 0.1,
+     "formula_1": 0.3182,
+     "student_club": 0.5208,
+     "superhero": 0.6346,
+     "thrombosis_prediction": 0.08,
+     "toxicology": 0.225
+    }
+   }
+  },
+  "published": [
+   {
+    "model": "GPT-4",
+    "ex": 0.358
+   },
+   {
+    "model": "GPT-4 Turbo",
+    "ex": 0.36
+   },
+   {
+    "model": "GPT-3.5 Turbo",
+    "ex": 0.274
+   }
+  ]
+ }
 }

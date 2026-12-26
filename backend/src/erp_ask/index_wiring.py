@@ -15,6 +15,7 @@ from erp_ask.local_models.llamacpp_scorer import LlamaCppScorer
 from erp_ask.local_models.reranker import BgeReranker
 from erp_ask.local_models.score_cache import ScoreCache
 from erp_ask.persistence.repositories.cards import PgVectorCardStore
+from erp_ask.pipeline.config import load_pipeline_configs
 from erp_ask.retrieval.llm_reranker import LlmReranker
 from erp_ask.services.index_jobs import IndexJobs
 from erp_ask.services.schema_index import SchemaIndex, SchemaIndexDeps
@@ -44,7 +45,12 @@ def build_index_parts(
     scorer = LlamaCppScorer(settings.reranker_url) if settings.reranker_url else None
     bge = BgeReranker(models.reranker_model, cache, scorer)
     rerankers = {"bge": bge, "llm": LlmReranker(llm, models)}
-    schema = SchemaIndex(SchemaIndexDeps(erp_db, embedder, store, samples, rerankers))  # type: ignore[arg-type]
+    # Only the dense_names pipelines search table names; others embed them on first use, if ever.
+    default = load_pipeline_configs(settings.pipeline_config_dir)[settings.default_pipeline]
+    warm_names = default.retrieval == "dense_names"
+    schema = SchemaIndex(
+        SchemaIndexDeps(erp_db, embedder, store, samples, rerankers, warm_names)  # type: ignore[arg-type]
+    )
     describer = Describer(llm, models, prompt=settings.describe_prompt)
     indexer = Indexer(
         IndexerDeps(

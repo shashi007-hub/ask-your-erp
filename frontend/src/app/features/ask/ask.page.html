@@ -11,6 +11,10 @@
 
 <app-question-composer [busy]="store.running()" (submitted)="ask($event)" />
 
+@if (store.status() === 'idle') {
+  <app-showcase [busy]="store.running()" (picked)="ask($event)" />
+}
+
 @if (store.status() !== 'idle') {
   <section class="mt-8 flex flex-col gap-4" aria-live="polite">
     <div class="flex flex-col gap-2">
